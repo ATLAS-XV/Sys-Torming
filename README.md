@@ -1,0 +1,122 @@
+# Sys-Torming
+
+**Your PC, under control.**
+
+See how much electricity your PC uses right now, decide how much each app may take, put your game first, and delete apps with everything they leave behind. Free and open source, for Windows 10 and 11, by ATLAS-XV. **This is a beta.**
+
+[Ελληνικά](README.el.md) · **[Download Sys-Torming-Setup.exe](https://github.com/ATLAS-XV/Sys-Torming/releases/download/v1.2.0/Sys-Torming-Setup.exe)** · [All releases](https://github.com/ATLAS-XV/Sys-Torming/releases)
+
+![The Sys-Torming window: watts now, watts per part and per app, and the list of apps](pictures/main.png)
+
+*The pictures show sample apps.*
+
+> [!WARNING]
+> **Read this before you use it.**
+> - This is a **beta** and can contain mistakes. Keep copies of everything that matters to you.
+> - **Deleting an app cannot be undone.** Its folders go too, with projects or files that you keep in them. Read the whole list before you choose Delete for good.
+> - **Crash protection can close an app without asking.** What you did not save in it is lost. You can switch it off in Settings.
+> - An app that you hold back can become slow, disconnect or report errors.
+> - It comes **without any warranty, and you use it at your own risk**: see the [licence](LICENSE) and the [terms](src/terms.en.txt).
+
+## What it does
+
+**Watts and costs**
+- Shows what the PC uses now in watts, and in kWh and money for today, this month and earlier
+- Shows it per part and per app. What is an estimate is marked with ≈
+
+**Limits for each app**
+- Processor: an exact limit, from 1%
+- RAM: from 100 MB. The app becomes slower, it does not lose data
+- Internet: from 100 KB/s, or off. Connections that were already open need a restart of the app
+- Graphics: Windows has no limit in percent. An app can let the others go first, or start on the power-saving card
+
+**Priority**
+- Choose an app and press PRIORITY. The others in the background make way. It remembers your choice
+- Game mode does this by itself when you play. The game itself is never held back
+
+**Uninstall manager**
+- Deletes an app with its folders, settings, registry entries, services, scheduled tasks and shortcuts, also when the app resists
+- Shows you the whole list first, and deletes nothing until you say so
+- Leaves alone what Windows or other apps need. Security programs and drivers that it knows go only through their own uninstaller
+
+![The list of what goes, before anything is deleted](pictures/delete.png)
+
+**Crash protection**
+- When an app fills the RAM until the PC is about to hang, Sys-Torming brakes it, and closes it if that is not enough
+- It does not close Windows, or the security programs and drivers it knows. It closes a game only at the very last moment
+- It cannot prevent every freeze, nor a blue screen or a restart caused by drivers, broken hardware, heat or power
+
+It works together with [Ram-Ming](https://github.com/ATLAS-XV/Ram-Ming): while that runs, freeing RAM is left to it. Without Ram-Ming, Sys-Torming does it by itself.
+
+## Good to know
+
+- Watts of the screen, the board, the disks and the power supply are estimates. They get better with a plug meter, or when a laptop runs on battery for a few minutes. They are not fit for billing.
+- So far it has been tried on one PC: a laptop with Windows 11, an Intel processor and an NVIDIA card. On other hardware, above all with AMD, more of the watts can be estimates. Reports are welcome.
+- Other apps and games can have their own rules about programs that act on them. Check those rules.
+- It does nothing until you accept [its terms](src/terms.en.txt).
+
+## Download
+
+1. Download [Sys-Torming-Setup.exe](https://github.com/ATLAS-XV/Sys-Torming/releases/download/v1.2.0/Sys-Torming-Setup.exe).
+2. Double-click it and choose Install.
+3. Choose Open Sys-Torming. From then on you find it in the Start menu.
+
+You need Windows 11, or Windows 10 version 1903 or later, on an ordinary 64-bit PC (Intel or AMD). It is installed for you only, in `%LOCALAPPDATA%\Programs\Sys-Torming`, and needs no administrator. Windows asks for one only when you delete an app that is installed for everyone. For a new version do the same again: your settings stay.
+
+**To remove it**, open Windows Settings, Apps, Installed apps (Apps & features in Windows 10), and choose Uninstall next to Sys-Torming.
+
+**Windows may warn you** that it does not know the app, because it has no paid signature. Do not just click the warning away. First check that you have the file from this page: [the release](https://github.com/ATLAS-XV/Sys-Torming/releases) shows its SHA-256, and this PowerShell command shows the one of your file.
+
+```powershell
+Get-FileHash "$HOME\Downloads\Sys-Torming-Setup.exe"
+```
+
+If the two differ, delete the file. If they match and you trust this page, choose More info and Run anyway. On a PC with Smart App Control switched on, Windows may block it completely. Please leave that protection on.
+
+**Without installing:** the release also has a zip. Extract it to a folder of its own, not in Downloads, and double-click `Sys-Torming.exe`. To remove that copy, switch off Start with Windows in its Settings, right-click its icon next to the clock, choose Quit, and delete its folder and `%LOCALAPPDATA%\Sys-Torming`.
+
+## Build it yourself
+
+You need nothing but Windows 10 or 11: the compiler is already part of it. Download this project, and in its folder run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File src\build.ps1
+```
+
+`Sys-Torming.exe` appears next to this file. Add `-Setup` for the installer too. To build the tests as well, which act only on small fake programs that they start themselves:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File src\build.ps1 -NoApp -Tests tests-out
+.\tests-out\Tests.exe rules
+```
+
+The groups are `rules`, `wipe`, `hog`, `room`, `cpu`, `ram`, `net`, `late`, `low`, `first`, `crash`, `clean` and `sensors`. `cpu`, `first` and `crash` must run alone, and `net` downloads test data from speed.cloudflare.com. `traces [name]` shows what the Uninstall manager would list for the apps on this PC, and deletes nothing.
+
+For trying things out, `--demo` shows made-up apps, `--settings <folder>` keeps the settings apart, `--only <folder>` touches no app outside that folder, and `--pc <folder>` gives the Uninstall manager a made-up PC in a folder.
+
+| File | What it holds |
+| --- | --- |
+| `src/Core.cs` | The rules: what each program is, what may be done to it, and when it is time to step in |
+| `src/Engine.cs` | Looks, decides and acts |
+| `src/Native.cs`, `src/Energy.cs` | What is read from Windows and from the sensors |
+| `src/Hold.cs` | Limits and priorities, and lifting them again, also after a crash |
+| `src/Remove.cs` | Finding and deleting what belongs to an app, and `Guard`: what is never deleted |
+| `src/App.cs` | Start, the icon next to the clock, settings |
+| `src/Shell.cs`, `src/Uninstall.cs`, `src/Window.xaml`, `src/Look.cs` | The window |
+| `src/Setup.cs`, `src/Setup.xaml`, `src/Install.cs`, `src/Shortcut.cs` | The installer, which also removes it |
+
+## Privacy
+
+Sys-Torming makes no connection to the internet and sends nothing to anyone. The full text is in [privacy.en.txt](src/privacy.en.txt).
+
+## Help
+
+Found a mistake? Open an [issue](https://github.com/ATLAS-XV/Sys-Torming/issues). Everything there is public, so leave out anything you do not want others to see. For a security problem, see [SECURITY.md](SECURITY.md). This is a hobby project: an answer or a fix is not promised.
+
+## Licence
+
+[MIT](LICENSE), Copyright (c) 2026 ATLAS-XV. You may use, copy, change and share Sys-Torming if the notice stays with it. It comes as is, without warranty of any kind, and as far as the law allows, ATLAS-XV is not liable for damage that comes from using it, such as lost files or unsaved work.
+
+The licence covers the code, not the name Sys-Torming or its logo. If you publish a changed version, give it a name and an icon of its own: see [TRADEMARKS.md](TRADEMARKS.md).
+
+The code was made with the help of AI tools. Sys-Torming is not from Microsoft, NVIDIA, AMD, Intel or GitHub and not approved by them. Windows is a trademark of Microsoft.
