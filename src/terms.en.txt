@@ -1,0 +1,61 @@
+# Sys-Torming licence and terms
+Version 3, 27 December 2026
+
+Sys-Torming is made by ATLAS-XV. It is free, open source, and a beta. This text says what you may do with it, and what to know before you turn it on. If you do not accept it, choose Quit and remove Sys-Torming.
+
+# 1. Licence
+Sys-Torming is under the MIT licence. In short: you may use it, copy it, change it and pass it on, for any purpose, if this notice stays with it. If another part of this text seems to limit that, the MIT licence counts.
+MIT License. Copyright (c) 2026 ATLAS-XV
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+# 2. What Sys-Torming does
+It reads how much power your PC uses and works out what that costs. It holds an app to the limits that you set, for processor, memory, internet and graphics. If Game mode is on, or if you give an app priority, the apps in the background make way for as long as that lasts. When the processor is full, the busy ones among them also get less of it. An app that you put first goes ahead of the others, its own limits wait, and unless you switch that off it gets priority by itself each time you use it.
+If you switched on Make room in RAM, it asks Windows to take out of RAM what idle apps are not using, when RAM runs short. This closes no app. If you also use Ram-Ming, it leaves this to Ram-Ming while that runs.
+If Crash protection is on (it is from the start, and you can switch it off in Settings), it watches the memory. When an app fills it so far that the PC is about to hang, it puts a brake on that app, and if that is not enough, closes it without asking, because at that moment there is no time for a question. It closes a game only at the very last moment. It never closes Windows, security programs or programs that run your hardware. If an app fills the processor, it only lets the others go first.
+In the Uninstall manager it deletes an app that you choose: it closes the app at once, runs its uninstaller if it has one that works without questions, and deletes its folders, settings, registry entries, services and shortcuts. It shows you the whole list first, and deletes nothing until you choose Delete for good. For an app that is installed for everyone, Windows asks you for administrator permission, and that holds for this one list only.
+It never holds back games, Windows itself, or the drivers, security, anti-cheat and accessibility programs it knows. You can change or lift every limit at any time. When you quit, all limits are lifted, except the choice of the power-saving graphics card: that one is a setting of Windows, and goes away when you remove the limit or uninstall Sys-Torming.
+
+# 3. What to know before you turn it on
+- This is a beta and can contain mistakes. It can close a program, slow it down or delete files when it should not. Keep copies of everything that matters to you before you use it.
+- An app that gets little memory or processor becomes slower, and its window may answer late. An app with little internet downloads slowly, and with internet switched off it may report errors.
+- An idle app that gave back RAM may need a moment when you return to it.
+- Do not hold back an app while it does something that must be finished in time, such as a call, a recording, a backup or an update.
+- Deleting an app cannot be undone. What you did not save in it is lost, and so are projects or files that it keeps in the folders on the list. Read the list before you choose, and copy what you want to keep to another place.
+- Sys-Torming finds the traces of an app by its name, its maker and its files. Something that cannot be recognised for certain as its own may stay. What another program holds open goes at the next restart or stays, and you are told.
+- Deleting an app does not close an account and does not end a subscription that you have with its company. You do that there.
+- When Crash protection closes an app, what you did not save in it is lost.
+- Crash protection helps when an app fills the memory. It cannot prevent every freeze, and it cannot prevent a blue screen or a restart caused by drivers, broken hardware, heat or power.
+- Windows has no exact limit for the graphics card. Sys-Torming can only let others go first, or start the app on the power-saving card.
+- Watts and costs are partly estimates. The window marks estimates with the sign ≈. They are there to help you save, and are not fit for billing, for contracts or for checking an electrical installation.
+- Sys-Torming can help when other apps are in the way of a game. There is no promise of a certain number of frames, a certain ping or a certain saving.
+
+# 4. Your part
+- Use it on a computer that is yours or that you are allowed to manage. On a computer from work or school, ask first.
+- If you are not an adult where you live, ask a parent or guardian first.
+- Save your work often and keep copies of files that matter to you.
+- Before you delete an app, read the whole list, and check that nothing on it is yours to keep. You decide what is deleted, and Sys-Torming cannot bring it back. Delete only apps that you are allowed to remove.
+- If you do not want any app to be closed by itself, switch off Crash protection in Settings.
+- Other apps and games can have their own rules about programs that act on them. Check those rules.
+- Do not rely on it where an interruption could harm people or property, such as on medical, safety or production systems.
+
+# 5. Warranty and liability
+Sys-Torming is a gift: nobody pays for it, and there is no contract for support. You use it at your own risk. As far as the law allows, ATLAS-XV and everyone else who worked on it give no warranty and are not liable for damage that comes from using it or from not being able to use it. That includes deleted or lost files and data, unsaved work in an app that was closed, apps or a Windows that no longer work as before, a freeze or crash that was not prevented, interrupted downloads, calls, recordings or games, wrong watts or costs, lost profit, and an account that another company limits or closes.
+Neither this text nor the MIT licence limits liability that the law does not allow to be limited, such as for intent, gross negligence, fraud, death or personal injury. Rights that the law of your country gives you as a consumer stay as they are.
+
+# 6. New versions and other copies
+New versions appear on the GitHub page of ATLAS-XV. Sys-Torming does not look for them by itself, and work on it may stop at any time. If this text changes in substance, the new version shows it and asks again before it does anything.
+Anyone may change Sys-Torming and pass it on. A copy from somewhere else may not be what ATLAS-XV made.
+
+# 7. Help, and rights of others
+Questions and problems go to the GitHub page. An answer or a fix is not promised. If you believe that something in Sys-Torming goes against your rights, write there and say what it is, so that it can be checked and put right.
+
+# 8. Companies and trademarks
+Sys-Torming is not from Microsoft, NVIDIA, AMD, Intel or GitHub and is not approved by them. Windows is a trademark of Microsoft. The names and icons of other apps that you see in Sys-Torming come from your own computer, belong to their owners, and are shown only so that you can recognise the app.
+
+# 9. What is inside
+Sys-Torming contains no libraries, fonts or code packages from others. It uses the .NET Framework and the fonts that are already part of your Windows. The code was made with the help of AI tools.
+
+# 10. If a part does not hold
+If one part of this text is not valid where you live, the rest still applies.
