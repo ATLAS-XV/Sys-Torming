@@ -78,7 +78,7 @@
 ## Εγκατάσταση
 
 1. Κατέβασε το [Com-Manding-Setup.exe](https://github.com/ATLAS-XV/Com-Manding/releases/latest/download/Com-Manding-Setup.exe) και εγκατάστησέ το. Το [Com-Manding](https://github.com/ATLAS-XV/Com-Manding) είναι ο launcher για όλες τις εφαρμογές του ATLAS-XV.
-2. Στο παράθυρό του, πάτα Εγκατάσταση δίπλα στο Sys-Torming. Μετά τη λήψη ανοίγει ο δικός του installer: διάλεξε Εγκατάσταση κι εκεί.
+2. Στο παράθυρό του, πάτα Εγκατάσταση δίπλα στο Sys-Torming.
 3. Πάτα Άνοιγμα. Από εκεί και πέρα το Sys-Torming υπάρχει και στο μενού Έναρξης.
 
 Όταν βγαίνει νέα έκδοση, το Com-Manding δείχνει κουμπί Ενημέρωση.

@@ -67,7 +67,7 @@ It works together with [Ram-Ming](https://github.com/ATLAS-XV/Ram-Ming): while t
 ## Download
 
 1. Download [Com-Manding-Setup.exe](https://github.com/ATLAS-XV/Com-Manding/releases/latest/download/Com-Manding-Setup.exe) and install it. [Com-Manding](https://github.com/ATLAS-XV/Com-Manding) is the launcher for all apps of ATLAS-XV.
-2. In its window, press Install next to Sys-Torming. Its own installer opens after the download: choose Install there.
+2. In its window, press Install next to Sys-Torming.
 3. Press Open. From then on you find Sys-Torming in the Start menu too.
 
 When a new version is out, Com-Manding shows an Update button.
