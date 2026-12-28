@@ -295,6 +295,7 @@ namespace SysTorming
             public Fence Fence;
             public long Min, Max, Held; // RAM as it was, and our ceiling (0: none)
             public uint Flags;
+            public readonly List<long> Turns = new List<long>(); // when its internet came into our hands, when it was let go, and so on
             public readonly int[] Before = { -1, -1, -1, -1, -1 }, Ours = { -1, -1, -1, -1, -1 }; // -1: not touched
         }
         sealed class Fence { public IntPtr Job; public string Key; public double Cpu, Net; public readonly List<Grip> In = new List<Grip>(); }
@@ -309,6 +310,7 @@ namespace SysTorming
 
         readonly Dictionary<string, Hold> holds = new Dictionary<string, Hold>();
         public readonly Keeper Keeper = new Keeper();
+        List<KeyValuePair<int, long>> open; // connections, looked up at most once a round
         readonly string tag = Guid.NewGuid().ToString("N").Substring(0, 12);
         int number;
 
@@ -368,6 +370,7 @@ namespace SysTorming
         public void Apply(IList<AppGroup> groups, Func<AppGroup, Wish> wish)
         {
             Heal(groups);
+            open = null;
             HashSet<string> live = new HashSet<string>();
             foreach (AppGroup g in groups)
             {
@@ -467,7 +470,9 @@ namespace SysTorming
         }
 
         // ---- processor and internet
-        const double Wide = 1e9, Drop = 20; // bytes a second: as good as open, and as good as shut. At nothing at all the connections would not come back
+        // Bytes a second: as good as open, and as good as shut. Every answer that a download still sends calls for more, up to a MB at once: at 20 that
+        // happened in every other try, at 8 in none. At 1 the connections did not come back afterwards
+        const double Wide = 1e9, Drop = 8;
         void Fences(Hold hold, List<Grip> all, Wish w)
         {
             if (w.Cpu <= 0 && w.Net == 0 && !w.Ready)
@@ -492,8 +497,8 @@ namespace SysTorming
             if (refused > 0 && hold.Fences.Count == 0) { hold.Problem = "Windows does not allow it for this app|Δεν το επιτρέπουν τα Windows για αυτή την εφαρμογή"; return; }
 
             double[] part = w.Cpu > 0 ? Share.Split(w.Cpu / 100.0, hold.Fences.Select(f => f.In.Sum(x => x.P.CpuShare)).ToList(), .002) : null;
-            double up = w.Net == Limit.Paused ? Drop : w.Net > 0 ? hold.Throttle.Step(all.Sum(x => x.P.NetPerSec), w.Net * 1024.0) : w.Ready ? Wide : 0;
-            if (w.Net <= 0) hold.Throttle.Rest();
+            double rate = all.Sum(x => x.P.NetPerSec), up = w.Net == Limit.Paused ? Drop : w.Net > 0 ? hold.Throttle.Step(rate, w.Net * 1024.0) : w.Ready ? Wide : 0;
+            if (w.Net == Limit.Paused) hold.Throttle.Shut(rate); else if (w.Net <= 0) hold.Throttle.Rest();
             for (int i = 0; i < hold.Fences.Count; i++)
             {
                 Fence f = hold.Fences[i];
@@ -502,15 +507,27 @@ namespace SysTorming
                 if (cpu > 0 && !w.Behind) cpu = Math.Max(cpu, Math.Min(1, f.In.Sum(x => x.P.CpuShare) / 3));
                 if (cpu != f.Cpu && (cpu == 0 || f.Cpu == 0 || Math.Abs(cpu - f.Cpu) > f.Cpu * .04) && Act.Cpu(f.Job, cpu)) f.Cpu = cpu;
                 if (up != f.Net && Act.Net(f.Job, up)) f.Net = up;
+                Mark(f);
                 if (up > 0 && f.Net == 0) hold.Problem = "This Windows cannot limit internet|Αυτά τα Windows δεν μπορούν να περιορίσουν το internet";
             }
             if (w.Net > 0 && hold.Throttle.Failing) hold.Problem = "Connections from before the limit are still free. Restart the app to hold them too|Οι συνδέσεις που ήταν ήδη ανοιχτές μένουν ελεύθερες. Κάνε επανεκκίνηση στην εφαρμογή για να τις πιάσει"; // a VPN can cause the same
+            if (w.Net == Limit.Paused && hold.Problem == "" && (hold.Throttle.Failing || Stays(all))) hold.Problem = "Connections from before are still open. Restart the app to cut them off too|Οι συνδέσεις που ήταν ήδη ανοιχτές δεν κόπηκαν. Κάνε επανεκκίνηση στην εφαρμογή για να κοπούν";
         }
+
+        /// <summary>Is there a connection from before we held it? Windows leaves those free, and only an administrator could close them.</summary>
+        bool Stays(List<Grip> all)
+        {
+            if (open == null) open = Native.Connections();
+            return all.Any(x => open.Any(c => c.Key == x.P.Pid && c.Value >= x.P.Created && !Throttle.Ours(x.Turns, c.Value)));
+        }
+
+        static void Mark(Fence f) { foreach (Grip x in f.In) if (f.Net > 0 == (x.Turns.Count % 2 == 0)) x.Turns.Add(DateTime.UtcNow.ToFileTimeUtc()); }
 
         static void Open(Fence f)
         {
             if (f.Cpu > 0 && Act.Cpu(f.Job, 0)) f.Cpu = 0;
             if (f.Net > 0 && Act.Net(f.Job, 0)) f.Net = 0;
+            Mark(f);
         }
 
         /// <summary>The process ended.</summary>

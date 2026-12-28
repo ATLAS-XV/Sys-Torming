@@ -62,12 +62,13 @@ static class Fake
             ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
             Thread.Sleep(int.Parse(a[1]));
             byte[] buf = new byte[65536];
-            while (true)
+            string[] from = { "https://speed.cloudflare.com/__down?bytes=90000000", "http://ipv4.download.thinkbroadband.com/100MB.zip" }; // both are there for this. The first one refuses for an hour after some tries
+            for (int n = 0; ; )
             {
-                HttpWebRequest r = (HttpWebRequest)WebRequest.Create("https://speed.cloudflare.com/__down?bytes=90000000");
+                HttpWebRequest r = (HttpWebRequest)WebRequest.Create(from[n % 2]);
                 r.UserAgent = "test";
                 try { using (Stream s = r.GetResponse().GetResponseStream()) while (s.Read(buf, 0, buf.Length) > 0) { } }
-                catch (Exception ex) { if (!(ex is WebException || ex is IOException)) throw; Thread.Sleep(500); }
+                catch (Exception ex) { if (!(ex is WebException || ex is IOException)) throw; n++; Thread.Sleep(500); }
             }
         }
         return 0;

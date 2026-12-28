@@ -333,6 +333,14 @@ static partial class Tests
         Ok(t.Up < 500 * 1024 / 20, "a quiet program does not save up for a burst");
         for (int i = 0; i < 100; i++) t.Step(9e6, 500 * 1024);
         Ok(t.Failing, "it notices when the limit has no effect");
+        t.Shut(0);
+        Ok(!t.Failing, "cut off, and nothing moves: fine");
+        for (int i = 0; i < 30; i++) t.Shut(i % 5 == 0 ? 2e6 : 1400);
+        Ok(!t.Failing, "a few last drops are no failure");
+        for (int i = 0; i < 12; i++) t.Shut(3e5);
+        Ok(t.Failing, "cut off, and it still goes on: it notices");
+        long[] turns = { 100, 200, 300 };
+        Ok(!Throttle.Ours(new long[0], 5) && !Throttle.Ours(turns, 99) && Throttle.Ours(turns, 100) && Throttle.Ours(turns, 199) && !Throttle.Ours(turns, 250) && Throttle.Ours(turns, 900), "it knows which connections are from before");
     }
 
     static void Watts()
@@ -663,10 +671,13 @@ static partial class Tests
             t.Run(w, 7);
             Near(t.Average(w, 7, kb), 180, 390, "a download at " + free.ToString("0") + " KB/s, held to 300");
             Ok(t.Hands.Problem("fake") == "", "no problem reported");
-            t.Run(no, 3);
-            Near(t.Average(no, 4, kb), 0, 25, "no internet: KB/s");
-            t.Run(ready, 7);
-            Near(t.Average(ready, 4, kb), 450, 1e6, "free again");
+            t.Run(no, 3); // what is already on its way still comes in
+            Near(t.Average(no, 12, kb), 0, 25, "no internet: KB/s");
+            Ok(t.Hands.Problem("fake") == "", "no connection from before");
+            double back = 0;
+            int wait = 0;
+            for (; wait < 40 && back < 450; wait++) back = t.Average(ready, 1, kb); // the other side tries again after longer and longer pauses
+            Near(back, 450, 1e6, "free again, after " + wait + " s: KB/s");
         }
     }
 
@@ -681,6 +692,12 @@ static partial class Tests
             for (int i = 0; i < 24 && said == ""; i++) { fastest = Math.Max(fastest, t.Run(new Wish { Net = 300 }, 1).NetPerSec / 1024); said = t.Hands.Problem("fake"); }
             if (said == "" && fastest < 600) { Console.WriteLine("  skipped: this line gives only {0:0} KB/s now", fastest); return; }
             Ok(said.StartsWith("Connections from before"), "it says that open connections are still free (" + fastest.ToString("0") + " KB/s)");
+        }
+        using (Trial t = new Trial("get 0"))
+        {
+            t.Run(new Wish(), 2);
+            t.Run(new Wish { Net = Limit.Paused, Ready = true }, 1);
+            Ok(t.Hands.Problem("fake").StartsWith("Connections from before are still open"), "cut off: it says at once that they stay open");
         }
     }
 

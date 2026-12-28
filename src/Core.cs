@@ -766,6 +766,13 @@ namespace SysTorming
         /// <summary>There is no limit now. The next one starts afresh.</summary>
         public void Rest() { target = 0; bad = 0; }
 
+        /// <summary>The internet is cut off. What still moves after a while is not in our hands.</summary>
+        public void Shut(double rate) { target = 0; bad = rate > 65536 ? bad + 1 : 0; }
+
+        /// <summary>A limit holds only the connections that were opened under it.</summary>
+        /// <param name="turns">when a program came under our hand, when it was let go, and so on by turns</param>
+        public static bool Ours(IEnumerable<long> turns, long opened) { return turns.Count(t => t <= opened) % 2 == 1; }
+
         static double Base(double t) { return Math.Max(Least, t / 40); }
 
         /// <param name="rate">what it moved in the last look, bytes a second</param>

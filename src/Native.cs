@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.Text;
@@ -96,6 +97,35 @@ namespace SysTorming
             if (h == IntPtr.Zero) return -1;
             try { return NtQueryInformationProcess(h, 76, energy, energy.Length * 8, IntPtr.Zero) == 0 ? energy[11] : -1; }
             finally { CloseHandle(h); }
+        }
+
+        [DllImport("iphlpapi.dll")] static extern uint GetExtendedTcpTable(IntPtr table, ref int size, bool order, int family, int cls, uint zero);
+
+        /// <summary>The open connections to other computers: which program has one, and since when. Not where to.</summary>
+        public static List<KeyValuePair<int, long>> Connections()
+        {
+            List<KeyValuePair<int, long>> all = new List<KeyValuePair<int, long>>();
+            foreach (bool six in new[] { false, true })
+            {
+                int size = 0, row = six ? 192 : 160, family = six ? 23 : 2;
+                GetExtendedTcpTable(IntPtr.Zero, ref size, false, family, 7, 0); // 7: the connections, with their time
+                IntPtr table = Marshal.AllocHGlobal(size += 16 * row); // more may come in between
+                try
+                {
+                    if (GetExtendedTcpTable(table, ref size, false, family, 7, 0) != 0) continue;
+                    byte[] far = new byte[six ? 16 : 4];
+                    for (int i = 0, n = Marshal.ReadInt32(table); i < n; i++)
+                    {
+                        IntPtr p = IntPtr.Add(table, 8 + i * row);
+                        if (Marshal.ReadInt32(p, six ? 48 : 0) != 5) continue; // 5: open
+                        Marshal.Copy(IntPtr.Add(p, six ? 24 : 12), far, 0, far.Length);
+                        IPAddress to = new IPAddress(far);
+                        if (!IPAddress.IsLoopback(to.IsIPv4MappedToIPv6 ? to.MapToIPv4() : to)) all.Add(new KeyValuePair<int, long>(Marshal.ReadInt32(p, six ? 52 : 20), Marshal.ReadInt64(p, six ? 56 : 24)));
+                    }
+                }
+                finally { Marshal.FreeHGlobal(table); }
+            }
+            return all;
         }
 
         /// <summary>All programs, with a single question to Windows. Not for two threads at once.</summary>

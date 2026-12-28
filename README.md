@@ -4,7 +4,7 @@
 
 See how much electricity your PC uses right now, decide how much each app may take, put your game first, and delete apps with everything they leave behind. Free and open source, for Windows 10 and 11, by ATLAS-XV. **This is a beta.**
 
-[Ελληνικά](README.el.md) · **[Download Sys-Torming-Setup.exe](https://github.com/ATLAS-XV/Sys-Torming/releases/download/v1.5.0/Sys-Torming-Setup.exe)** · [All releases](https://github.com/ATLAS-XV/Sys-Torming/releases)
+[Ελληνικά](README.el.md) · **[Download Sys-Torming-Setup.exe](https://github.com/ATLAS-XV/Sys-Torming/releases/download/v1.5.1/Sys-Torming-Setup.exe)** · [All releases](https://github.com/ATLAS-XV/Sys-Torming/releases)
 
 ![The Sys-Torming window: watts now, watts per part and per app, and the list of apps](pictures/main.png)
 
@@ -66,7 +66,7 @@ It works together with [Ram-Ming](https://github.com/ATLAS-XV/Ram-Ming): while t
 
 ## Download
 
-1. Download [Sys-Torming-Setup.exe](https://github.com/ATLAS-XV/Sys-Torming/releases/download/v1.5.0/Sys-Torming-Setup.exe).
+1. Download [Sys-Torming-Setup.exe](https://github.com/ATLAS-XV/Sys-Torming/releases/download/v1.5.1/Sys-Torming-Setup.exe).
 2. Double-click it and choose Install.
 3. Choose Open Sys-Torming. From then on you find it in the Start menu.
 
@@ -99,7 +99,7 @@ powershell -ExecutionPolicy Bypass -File src\build.ps1 -NoApp -Tests tests-out
 .\tests-out\Tests.exe rules
 ```
 
-The groups are `rules`, `wipe`, `hog`, `room`, `cpu`, `ram`, `net`, `late`, `low`, `first`, `crash`, `clean` and `sensors`. `cpu`, `first` and `crash` must run alone, and `net` downloads test data from speed.cloudflare.com. `traces [name]` shows what the Uninstall manager would list for the apps on this PC, and deletes nothing.
+The groups are `rules`, `wipe`, `hog`, `room`, `cpu`, `ram`, `net`, `late`, `low`, `first`, `crash`, `clean` and `sensors`. `cpu`, `first` and `crash` must run alone, and `net` and `late` download test data from speed.cloudflare.com, or from thinkbroadband.com when that refuses. `traces [name]` shows what the Uninstall manager would list for the apps on this PC, and deletes nothing.
 
 For trying things out, `--demo` shows made-up apps, `--settings <folder>` keeps the settings apart, `--only <folder>` touches no app outside that folder, and `--pc <folder>` gives the Uninstall manager a made-up PC in a folder.
 

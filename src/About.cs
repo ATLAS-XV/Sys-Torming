@@ -5,6 +5,6 @@ using System.Runtime.Versioning;
 [assembly: AssemblyProduct("Sys-Torming")]
 [assembly: AssemblyCompany("ATLAS-XV")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 ATLAS-XV. MIT licence.")]
-[assembly: AssemblyVersion("1.5.0.0")]
-[assembly: AssemblyInformationalVersion("1.5.0 beta")]
+[assembly: AssemblyVersion("1.5.1.0")]
+[assembly: AssemblyInformationalVersion("1.5.1 beta")]
 [assembly: TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]

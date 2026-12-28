@@ -4,7 +4,7 @@
 
 Δες πόσο ρεύμα καίει ο υπολογιστής σου τώρα, όρισε πόσο θα παίρνει κάθε εφαρμογή, βάλε το παιχνίδι σου πρώτο, και διάγραψε εφαρμογές μαζί με ό,τι αφήνουν πίσω τους. Δωρεάν και ανοιχτού κώδικα, για Windows 10 και 11, από τον ATLAS-XV. **Είναι δοκιμαστική έκδοση (beta).**
 
-[English](README.md) · **[Κατέβασε το Sys-Torming-Setup.exe](https://github.com/ATLAS-XV/Sys-Torming/releases/download/v1.5.0/Sys-Torming-Setup.exe)** · [Όλες οι εκδόσεις](https://github.com/ATLAS-XV/Sys-Torming/releases)
+[English](README.md) · **[Κατέβασε το Sys-Torming-Setup.exe](https://github.com/ATLAS-XV/Sys-Torming/releases/download/v1.5.1/Sys-Torming-Setup.exe)** · [Όλες οι εκδόσεις](https://github.com/ATLAS-XV/Sys-Torming/releases)
 
 > [!WARNING]
 > **Διάβασέ το πριν το χρησιμοποιήσεις.**
@@ -77,7 +77,7 @@
 
 ## Εγκατάσταση
 
-Κατέβασε το [Sys-Torming-Setup.exe](https://github.com/ATLAS-XV/Sys-Torming/releases/download/v1.5.0/Sys-Torming-Setup.exe), διπλό κλικ, Εγκατάσταση. Θέλει Windows 11, ή Windows 10 από την έκδοση 1903, 64-bit. Δεν χρειάζεται διαχειριστή· τον ζητάνε τα Windows μόνο όταν διαγράφεις εφαρμογή που είναι εγκατεστημένη για όλους, και για τη θερμοκρασία του επεξεργαστή αν την ανοίξεις. Για νέα έκδοση κάνε το ίδιο: οι ρυθμίσεις μένουν.
+Κατέβασε το [Sys-Torming-Setup.exe](https://github.com/ATLAS-XV/Sys-Torming/releases/download/v1.5.1/Sys-Torming-Setup.exe), διπλό κλικ, Εγκατάσταση. Θέλει Windows 11, ή Windows 10 από την έκδοση 1903, 64-bit. Δεν χρειάζεται διαχειριστή· τον ζητάνε τα Windows μόνο όταν διαγράφεις εφαρμογή που είναι εγκατεστημένη για όλους, και για τη θερμοκρασία του επεξεργαστή αν την ανοίξεις. Για νέα έκδοση κάνε το ίδιο: οι ρυθμίσεις μένουν.
 
 Τα Windows μπορεί να προειδοποιήσουν ότι δεν το γνωρίζουν, γιατί δεν έχει πληρωμένη υπογραφή. Μην προσπεράσεις απλώς την προειδοποίηση: έλεγξε πρώτα ότι το SHA-256 του αρχείου σου είναι ίδιο με αυτό που γράφει η [σελίδα της έκδοσης](https://github.com/ATLAS-XV/Sys-Torming/releases).
 
