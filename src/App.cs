@@ -211,6 +211,9 @@ namespace SysTorming
 
         public void Free() { if (engine == null) { Demo.FreedAt = DateTime.UtcNow; wake.Set(); } else Post(engine.Free); }
 
+        /// <summary>Once more: may the helper read the processor?</summary>
+        public void AskAgain() { if (engine != null) Post(engine.Probe.Again); }
+
         static string Command { get { return "\"" + Application.ExecutablePath + "\" --tray"; } }
         public bool Boot
         {
@@ -335,6 +338,7 @@ namespace SysTorming
             SetProcessMitigationPolicy(10, ref strict, 4);
             if (args.Length == 1 && args[0] == "--keeper") { Watch(); return 0; }
             if (args.Length == 3 && args[0] == "--remove") return Remove(args[1], args[2]);
+            if (args.Length == 2 && args[0] == "--heat") return Heat(args[1]);
             return Start(args);
         }
 
@@ -353,6 +357,16 @@ namespace SysTorming
             Rules.Own = Path.GetDirectoryName(Application.ExecutablePath);
             try { return Helper.Serve(pipe, hash); }
             catch (IOException) { return 1; }
+            catch (TimeoutException) { return 1; }
+        }
+
+        /// <summary>The helper that reads the temperature of the processor, after Windows has asked you. It ends together with the Sys-Torming that wants it.</summary>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static int Heat(string pipe)
+        {
+            EmptyWorkingSet(new IntPtr(-1));
+            try { using (Pawn driver = new Pawn()) return Reader.Serve(pipe, Silicon.Here(), driver, Reader.Every); }
+            catch (IOException) { return 1; } // nobody listens any more
             catch (TimeoutException) { return 1; }
         }
 

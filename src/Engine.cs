@@ -40,6 +40,7 @@ namespace SysTorming
         public double Today, Month, PerMonth;
         public RamMing RamMing;
         public List<Warm> Warm = new List<Warm>(); // the temperatures now
+        public Reach Reach; // what is between us and the processor's
         public long Freed; // by the last round of making room in RAM, and when it was
         public DateTime FreedAt;
     }
@@ -62,6 +63,7 @@ namespace SysTorming
         readonly Focus focus = new Focus();
         readonly Room room = new Room();
         readonly Rescue rescue = new Rescue();
+        public readonly Probe Probe = new Probe();
         public Func<RamState> Memory = Native.Ram; // tests pretend that it is full
         long freed;
         DateTime freedAt, refused;
@@ -141,6 +143,7 @@ namespace SysTorming
             candidate = front == null ? null : front.Key; candidateName = front == null ? null : front.Name;
             focus.Look(groups, s, utc);
             focus.Press(groups.Where(g => Wish.MakesWay(g, s, ramMing, focus, utc)).ToList(), scanner.Busy);
+            Probe.Want(s.Welcomed && s.ReadCpu, focus.On, utc);
             List<Warm> warm = Warmth(read, groups, now, utc, dt);
 
             Dictionary<string, Wish> wishes = new Dictionary<string, Wish>();
@@ -153,7 +156,7 @@ namespace SysTorming
             MakeRoom(groups, wishes, s, utc);
             Tell(groups, wishes, s);
 
-            Snapshot shot = new Snapshot { Power = power, Warm = warm, Ram = Native.Ram(), Gaming = focus.On, ByHand = focus.ByHand, Key = focus.Key, For = focus.Name, Cap = focus.Cap, NextKey = candidate, Next = candidateName, Calm = wishes.Values.Count(w => w.Calm), RamMing = ramMing, Freed = freed, FreedAt = freedAt, Rows = new List<Row>() };
+            Snapshot shot = new Snapshot { Power = power, Warm = warm, Reach = Probe.State, Ram = Native.Ram(), Gaming = focus.On, ByHand = focus.ByHand, Key = focus.Key, For = focus.Name, Cap = focus.Cap, NextKey = candidate, Next = candidateName, Calm = wishes.Values.Count(w => w.Calm), RamMing = ramMing, Freed = freed, FreedAt = freedAt, Rows = new List<Row>() };
             lock (Book) { shot.Today = Book.Today(now); shot.Month = Book.Month(now); shot.PerMonth = Book.PerMonth(now); }
             foreach (AppGroup g in groups)
             {
@@ -179,7 +182,7 @@ namespace SysTorming
         List<Warm> Warmth(Reading r, List<AppGroup> groups, DateTime now, DateTime utc, double dt)
         {
             List<Warm> all = r.Warm;
-            Warm cpu = CoreTemp.Read(CoreTemp.Shared);
+            Warm cpu = Probe.Read(utc) ?? CoreTemp.Read(CoreTemp.Shared);
             if (cpu != null) all.Add(cpu);
             all.AddRange(disks.Read(utc));
             all = all.OrderBy(w => w.Part).ToList();
@@ -297,6 +300,6 @@ namespace SysTorming
         /// <summary>Lets go of every program, whatever else goes wrong.</summary>
         public void LetGo() { hands.Release(); }
 
-        public void Dispose() { LetGo(); Save(); sensors.Dispose(); }
+        public void Dispose() { LetGo(); Save(); Probe.Dispose(); sensors.Dispose(); }
     }
 }

@@ -24,12 +24,13 @@ static partial class Tests
     {
         if (a.Length == 1 && a[0] == "--keeper") { Keeper.Run(Console.In); return 0; }
         if (a.Length == 3 && a[0] == "--remove") { Eraser.Patience = 4; return Helper.Serve(a[1], a[2]); }
+        if (a.Length == 2 && a[0] == "--heat") return Read(a[1]);
         if (a.Length == 3 && a[0] == "die") return Die(int.Parse(a[1]), a[2]);
         Keeper.Program = Me;
         L.Greek = false;
         switch (a.Length == 0 ? "" : a[0])
         {
-            case "rules": Names(); Limits(); Making(); Choosing(); Pressing(); Splitting(); Speed(); Watts(); Adding(); Cooperating(); Rooming(); Preferences(); Guarding(); Naming(); Saving(); Warming(); break;
+            case "rules": Names(); Limits(); Making(); Choosing(); Pressing(); Splitting(); Speed(); Watts(); Adding(); Cooperating(); Rooming(); Preferences(); Guarding(); Naming(); Saving(); Warming(); Asking(); break;
             case "wipe": Wipe(); break;
             case "hog": Hog(); break;
             case "room": MakeRoom(); break;

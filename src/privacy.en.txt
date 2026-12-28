@@ -1,10 +1,10 @@
 # Sys-Torming privacy policy
-Version 4, 28 December 2026
+Version 5, 28 December 2026
 
 Sys-Torming keeps what it sees on your PC. It makes no connection to the internet and sends nothing to ATLAS-XV, who made it, or to anyone else. There is no account, no advertising and no tracking.
 
 # What it looks at on your PC
-It reads the power sensors of the processor, the graphics card and the battery, and the temperatures that the graphics card, the disks and the board tell Windows. If the program Core Temp runs, it reads the temperature of the processor from it. To show what each app uses and to hold it to your limits, it reads which programs are running, their names, makers and file locations, how much processor, memory, graphics and network they use, whether they play sound, whether they have a window, which one is in front and whether it fills the screen. To leave games alone, it reads the list of games that Windows itself has recognised, and looks whether the folder of a running program holds a file that only games have. If Ram-Ming is installed, it reads the settings of Ram-Ming, so that the two do not get in each other's way.
+It reads the power sensors of the processor, the graphics card and the battery, and the temperatures that the graphics card, the disks and the board tell Windows. If the program Core Temp runs, it reads the temperature of the processor from it. If you switch on Temperature of the processor, a helper with administrator rights reads that temperature, through the driver PawnIO, and passes on only that number. To show what each app uses and to hold it to your limits, it reads which programs are running, their names, makers and file locations, how much processor, memory, graphics and network they use, whether they play sound, whether they have a window, which one is in front and whether it fills the screen. To leave games alone, it reads the list of games that Windows itself has recognised, and looks whether the folder of a running program holds a file that only games have. If Ram-Ming is installed, it reads the settings of Ram-Ming, so that the two do not get in each other's way.
 Only when you open the Uninstall manager, it reads which apps are installed: name, maker, version, folder and size. Only for the app that you are about to delete, it looks for what belongs to it: names and sizes of folders and files, registry entries, services, scheduled tasks, shortcuts and firewall rules. It does not keep these lists.
 It does not read what is inside your documents, windows, messages or network traffic.
 

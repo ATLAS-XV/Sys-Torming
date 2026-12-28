@@ -31,7 +31,7 @@ namespace SysTorming
 
         public static Settings Settings()
         {
-            Settings s = new Settings { Welcomed = true, Rest = 11, Price = .18 };
+            Settings s = new Settings { Welcomed = true, Rest = 11, Price = .18, ReadCpu = true };
             s.Set("video", "Video export", "glyph:\uE714", new Limit { Cpu = 10, Ram = 700, Level = Level.Low });
             s.Set("launcher", "Game launcher", "glyph:\uE896", new Limit { Net = 200, Gaming = true });
             s.Set("sync", "Cloud sync", "glyph:\uE753", new Limit { Net = 500, Level = Level.Low });
@@ -45,7 +45,7 @@ namespace SysTorming
             string key = hand ?? (s.GameMode && !ended ? "game:demo" : null);
             Fake star = Apps.FirstOrDefault(a => a.Key == key);
             bool on = star != null;
-            Snapshot shot = new Snapshot { Gaming = on, ByHand = hand != null, Key = key, For = on ? star.Name : null, NextKey = "game:demo", Next = "Racing game", Ram = new RamState { Total = 16L << 30, Available = 6L << 30 }, RamMing = new RamMing { Installed = !Alone, Running = !Alone, Auto = !Alone }, Freed = 1340L << 20, FreedAt = FreedAt, Rows = new List<Row>(), Today = 512, Month = 13840, PerMonth = 16200 };
+            Snapshot shot = new Snapshot { Reach = Reach.On, Gaming = on, ByHand = hand != null, Key = key, For = on ? star.Name : null, NextKey = "game:demo", Next = "Racing game", Ram = new RamState { Total = 16L << 30, Available = 6L << 30 }, RamMing = new RamMing { Installed = !Alone, Running = !Alone, Auto = !Alone }, Freed = 1340L << 20, FreedAt = FreedAt, Rows = new List<Row>(), Today = 512, Month = 13840, PerMonth = 16200 };
             shot.RamMing.Modes["launcher"] = "Close";
             foreach (Fake f in Apps)
             {

@@ -1,4 +1,4 @@
-// Temperatures. What the disks and Core Temp say (the graphics cards are read in Energy.cs), and what was lowest and highest in each hour, day and session (Climate).
+// Temperatures. What the disks and Core Temp say (the graphics cards are read in Energy.cs, the processor in Cpu.cs), and what was lowest and highest in each hour, day and session (Climate).
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -352,7 +352,7 @@ namespace SysTorming
     }
 
     /// <summary>
-    /// The processor. Windows does not tell its temperature to an ordinary program, and Sys-Torming brings no driver of its own to get it.
+    /// The processor, for whoever does not want our own helper (Cpu.cs). Windows does not tell its temperature to an ordinary program.
     /// Core Temp has one, and lets other programs read what it finds: https://www.alcpu.com/CoreTemp/developers.html
     /// </summary>
     public static class CoreTemp

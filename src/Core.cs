@@ -299,11 +299,11 @@ namespace SysTorming
     public sealed class Settings
     {
         /// <summary>Raise this when terms.txt changes in substance: everyone is asked again before anything happens.</summary>
-        public const int TermsNow = 3; // 2: it can delete programs, and close one that fills the memory. 3: MIT licence, free, beta
+        public const int TermsNow = 4; // 2: it can delete programs, and close one that fills the memory. 3: MIT licence, free, beta. 4: a helper that stays open can read the processor through a driver
         public Dictionary<string, Limit> Limits = new Dictionary<string, Limit>();
         public Dictionary<string, Known> Names = new Dictionary<string, Known>(); // so that a limited program has a name while it is closed
         public Dictionary<string, Known> First = new Dictionary<string, Known>(); // given priority by hand once: from then on they get it by themselves
-        public bool GameMode = true, Notify = true, FreeRam = true, Remember = true, Guard = true; // Guard: closes what would hang the PC. FreeRam: only while Ram-Ming does not do it. Remember: fills First
+        public bool GameMode = true, Notify = true, FreeRam = true, Remember = true, Guard = true, ReadCpu; // ReadCpu: its temperature, with a helper that Windows asks you about. Guard: closes what would hang the PC. FreeRam: only while Ram-Ming does not do it. Remember: fills First
         public int GameNet = 500; // KB a second for each program in the background while a game runs. 0: no limit
         public double Price = 0.15; // for a kWh
         public string Money = "€", Lang = "auto";
@@ -362,6 +362,7 @@ namespace SysTorming
                     else if (k == "freeram") s.FreeRam = v == "1";
                     else if (k == "remember") s.Remember = v == "1";
                     else if (k == "guard") s.Guard = v == "1";
+                    else if (k == "readcpu") s.ReadCpu = v == "1";
                     else if (k == "price") s.Price = Number(v, 0, 1000, s.Price);
                     else if (k == "money" && v.Length > 0 && v.Length <= 4) s.Money = v;
                     else if (k == "lang" && (v == "el" || v == "en" || v == "auto")) s.Lang = v;
@@ -381,7 +382,7 @@ namespace SysTorming
         public void Save(string file)
         {
             CultureInfo c = CultureInfo.InvariantCulture;
-            Files.Write(file, new[] { "gamemode=" + (GameMode ? 1 : 0), "gamenet=" + GameNet, "notify=" + (Notify ? 1 : 0), "freeram=" + (FreeRam ? 1 : 0), "remember=" + (Remember ? 1 : 0), "guard=" + (Guard ? 1 : 0), "price=" + Price.ToString("0.####", c), "money=" + Money, "lang=" + Lang, "rest=" + Rest.ToString("0.##", c), "restbyuser=" + (RestByUser ? 1 : 0), "terms=" + Terms, "accepted=" + AcceptedOn }
+            Files.Write(file, new[] { "gamemode=" + (GameMode ? 1 : 0), "gamenet=" + GameNet, "notify=" + (Notify ? 1 : 0), "freeram=" + (FreeRam ? 1 : 0), "remember=" + (Remember ? 1 : 0), "guard=" + (Guard ? 1 : 0), "readcpu=" + (ReadCpu ? 1 : 0), "price=" + Price.ToString("0.####", c), "money=" + Money, "lang=" + Lang, "rest=" + Rest.ToString("0.##", c), "restbyuser=" + (RestByUser ? 1 : 0), "terms=" + Terms, "accepted=" + AcceptedOn }
                 .Concat(Limits.OrderBy(m => m.Key).Select(m => "app:" + m.Key + "=" + m.Value))
                 .Concat(Names.Where(n => Limits.ContainsKey(n.Key)).OrderBy(n => n.Key).Select(n => "name:" + n.Key + "=" + Say(n.Value)))
                 .Concat(First.OrderBy(n => n.Key).Select(n => "first:" + n.Key + "=" + Say(n.Value))));

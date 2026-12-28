@@ -106,7 +106,16 @@ namespace SysTorming
                     if (stopped && remove) to.Uninstall(forget);
                     else if (stopped)
                     {
-                        using (Stream app = Part("Sys-Torming.exe")) using (Stream licence = Part("LICENSE")) to.Install(app, licence, self, version, Text("home.txt").Trim(), L.T("Watts, and limits for apps|Watt, και όρια για εφαρμογές"));
+                        using (Stream app = Part("Sys-Torming.exe")) using (MemoryStream licence = new MemoryStream())
+                        {
+                            foreach (string p in new[] { "LICENSE", "MODULES", "COPYING" }) // ours, and that of the modules inside
+                            {
+                                using (Stream one = Part(p)) one.CopyTo(licence);
+                                licence.Write(new byte[] { 13, 10, 13, 10 }, 0, 4);
+                            }
+                            licence.Position = 0;
+                            to.Install(app, licence, self, version, Text("home.txt").Trim(), L.T("Watts, and limits for apps|Watt, και όρια για εφαρμογές"));
+                        }
                         if (ran) to.Open(openHidden);
                     }
                 }

@@ -1,5 +1,5 @@
 # Sys-Torming licence and terms
-Version 3, 27 December 2026
+Version 4, 28 December 2026
 
 Sys-Torming is made by ATLAS-XV. It is free, open source, and a beta. This text says what you may do with it, and what to know before you turn it on. If you do not accept it, choose Quit and remove Sys-Torming.
 
@@ -15,6 +15,7 @@ It reads how much power your PC uses and works out what that costs. It holds an 
 If you switched on Make room in RAM, it asks Windows to take out of RAM what idle apps are not using, when RAM runs short. This closes no app. If you also use Ram-Ming, it leaves this to Ram-Ming while that runs.
 If Crash protection is on (it is from the start, and you can switch it off in Settings), it watches the memory. When an app fills it so far that the PC is about to hang, it puts a brake on that app, and if that is not enough, closes it without asking, because at that moment there is no time for a question. It closes a game only at the very last moment. It never closes Windows, security programs or programs that run your hardware. If an app fills the processor, it only lets the others go first.
 In the Uninstall manager it deletes an app that you choose: it closes the app at once, runs its uninstaller if it has one that works without questions, and deletes its folders, settings, registry entries, services and shortcuts. It shows you the whole list first, and deletes nothing until you choose Delete for good. For an app that is installed for everyone, Windows asks you for administrator permission, and that holds for this one list only.
+If you switch on Temperature of the processor (it is off from the start), Sys-Torming starts itself once more as a helper with administrator rights, each time it opens and after Windows has asked you. The helper reads that temperature through PawnIO, a driver that you install yourself, changes nothing, and ends together with Sys-Torming.
 It never holds back games, Windows itself, or the drivers, security, anti-cheat and accessibility programs it knows. You can change or lift every limit at any time. When you quit, all limits are lifted, except the choice of the power-saving graphics card: that one is a setting of Windows, and goes away when you remove the limit or uninstall Sys-Torming.
 
 # 3. What to know before you turn it on
@@ -27,6 +28,7 @@ It never holds back games, Windows itself, or the drivers, security, anti-cheat 
 - Deleting an app does not close an account and does not end a subscription that you have with its company. You do that there.
 - When Crash protection closes an app, what you did not save in it is lost.
 - Crash protection helps when an app fills the memory. It cannot prevent every freeze, and it cannot prevent a blue screen or a restart caused by drivers, broken hardware, heat or power.
+- PawnIO is made by somebody else, comes with its own licence, and works deep inside Windows, like every driver. Some anti-cheat programs do not allow it, such as the one of FACEIT, and a game can then refuse to run. Check the rules of your games before you install it. Without it everything else in Sys-Torming works.
 - Windows has no exact limit for the graphics card. Sys-Torming can only let others go first, or start the app on the power-saving card.
 - Watts and costs are partly estimates. The window marks estimates with the sign ≈. They are there to help you save, and are not fit for billing, for contracts or for checking an electrical installation.
 - Sys-Torming can help when other apps are in the way of a game. There is no promise of a certain number of frames, a certain ping or a certain saving.
@@ -55,7 +57,7 @@ Questions and problems go to the GitHub page. An answer or a fix is not promised
 Sys-Torming is not from Microsoft, NVIDIA, AMD, Intel or GitHub and is not approved by them. Windows is a trademark of Microsoft. The names and icons of other apps that you see in Sys-Torming come from your own computer, belong to their owners, and are shown only so that you can recognise the app.
 
 # 9. What is inside
-Sys-Torming contains no libraries, fonts or code packages from others. It uses the .NET Framework and the fonts that are already part of your Windows. The code was made with the help of AI tools.
+Sys-Torming contains three small modules for the driver PawnIO, made by namazso. They are not under the MIT licence but under the GNU Lesser General Public License, version 2.1 or later. Its text comes with Sys-Torming, and their source is on the GitHub page. Apart from them, Sys-Torming contains no libraries, fonts or code packages from others. It uses the .NET Framework and the fonts that are already part of your Windows. The code was made with the help of AI tools.
 
 # 10. If a part does not hold
 If one part of this text is not valid where you live, the rest still applies.

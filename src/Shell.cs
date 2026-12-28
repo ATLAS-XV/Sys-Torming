@@ -157,6 +157,7 @@ namespace SysTorming
         void Change(Action<Settings> edit);
         void Hold(string key);
         void Free();
+        void AskAgain(); // for the temperature of the processor
         void Quit();
         void Rebuild(); // another language
         void Note(Happening h);
@@ -242,6 +243,8 @@ namespace SysTorming
             Switch("Notify", on => host.Change(s => s.Notify = on));
             Switch("FreeRam", on => host.Change(s => s.FreeRam = on));
             Switch("Guard", on => host.Change(s => s.Guard = on));
+            Switch("ReadCpu", on => { host.Change(s => s.ReadCpu = on); if (on) host.AskAgain(); });
+            Click("CpuGo", CpuGo);
             Switch("Remember", on => { host.Change(s => { s.Remember = on; if (!on) s.First.Clear(); }); Refresh(); });
             Click("RoomFree", delegate { Snapshot s = host.Last; if (s == null || !host.S.Welcomed) return; if (s.RamMing.Running) Engine.OpenRamMing(); else host.Free(); });
             Switch("Boot", on => { host.Boot = on; Load(); });
@@ -297,10 +300,11 @@ namespace SysTorming
         // ---- the first start
         void Welcome()
         {
-            bool before = host.S.Terms > 0; // an update: keep what was chosen, and say what is new
+            bool before = host.S.Terms > 0, third = host.S.Terms == 3; // an update: keep what was chosen, and say what is new
             if (before) { Check("AskGame", host.S.GameMode); Check("AskRam", host.S.FreeRam); Check("AskBoot", host.Boot); }
-            Question(before ? L.T("New: delete apps, and crash protection|Νέα: διαγραφή και προστασία") : L.T("Your PC, under control|Ο υπολογιστής σου, υπό έλεγχο"),
-                before ? L.T("Uninstall manager: it deletes an app with everything it left behind, also when the app resists.\n\nCrash protection: when an app fills the RAM until the PC hangs, Sys-Torming brakes it, and closes it if that is not enough. What you did not save in that app is then lost. You can switch it off in Settings.\n\nThe licence and the terms are new: Sys-Torming is now free and open source. Your settings stay as they are.|Διαχείριση απεγκατάστασης: διαγράφει μια εφαρμογή με ό,τι άφησε πίσω της, ακόμη κι αν αντιστέκεται.\n\nΠροστασία από κρασάρισμα: όταν μια εφαρμογή γεμίζει τη RAM μέχρι να κολλήσει ο υπολογιστής, το Sys-Torming τη φρενάρει και, αν δεν φτάνει, την κλείνει. Τότε χάνεται ό,τι δεν είχες αποθηκεύσει σε αυτήν. Αν δεν τη θέλεις, τη σβήνεις στις Ρυθμίσεις.\n\nΆδεια και όροι είναι νέοι: το Sys-Torming είναι πλέον δωρεάν και ανοιχτού κώδικα. Οι ρυθμίσεις σου μένουν όπως είναι.") : L.T("The next step after Ram-Ming. Sys-Torming shows how much electricity your PC uses right now and what it costs. You decide how much processor, RAM, internet and graphics each app may take.\n\nNothing is held back until you say so. Only when an app fills the RAM until the PC hangs, it brakes that app, and closes it if that is not enough. You can switch this off in Settings.|Το επόμενο βήμα μετά το Ram-Ming. Το Sys-Torming δείχνει πόσο ρεύμα καίει ο υπολογιστής σου αυτή τη στιγμή και τι κοστίζει. Εσύ ορίζεις πόσο επεξεργαστή, RAM, internet και γραφικά θα παίρνει κάθε εφαρμογή.\n\nΤίποτα δεν περιορίζεται πριν το πεις εσύ. Μόνο όταν μια εφαρμογή γεμίζει τη RAM μέχρι να κολλήσει ο υπολογιστής, τη φρενάρει και, αν δεν φτάνει, την κλείνει. Αν δεν το θέλεις, το σβήνεις στις Ρυθμίσεις."),
+            Question(third ? L.T("New: the processor's temperature|Νέο: θερμοκρασία επεξεργαστή") : before ? L.T("New: delete apps, and crash protection|Νέα: διαγραφή και προστασία") : L.T("Your PC, under control|Ο υπολογιστής σου, υπό έλεγχο"),
+                third ? L.T("If you want it, Sys-Torming now shows how warm the processor is, with history like the rest.\n\nThat needs a free driver made by somebody else, PawnIO, and a small helper with administrator rights. Windows asks you about the helper each time Sys-Torming opens. All it does is read the temperature.\n\nIt stays off until you switch it on, on the Temperatures page or in Settings. The terms say this now, so I ask you once more. Your settings stay as they are.|Αν το θέλεις, το Sys-Torming δείχνει πλέον και πόσο ζεστός είναι ο επεξεργαστής, με ιστορικό όπως στα υπόλοιπα.\n\nΓι' αυτό χρειάζεται έναν δωρεάν οδηγό που έχει φτιάξει άλλος, το PawnIO, και έναν μικρό βοηθό με δικαιώματα διαχειριστή. Για τον βοηθό σε ρωτάνε τα Windows κάθε φορά που ανοίγει το Sys-Torming. Το μόνο που κάνει είναι να διαβάζει τη θερμοκρασία.\n\nΜένει κλειστό μέχρι να το ανοίξεις, στις Θερμοκρασίες ή στις Ρυθμίσεις. Οι όροι το γράφουν τώρα, γι' αυτό σε ρωτάω ξανά. Οι ρυθμίσεις σου μένουν όπως είναι.")
+                : before ? L.T("Uninstall manager: it deletes an app with everything it left behind, also when the app resists.\n\nCrash protection: when an app fills the RAM until the PC hangs, Sys-Torming brakes it, and closes it if that is not enough. What you did not save in that app is then lost. You can switch it off in Settings.\n\nThe licence and the terms are new: Sys-Torming is now free and open source. Your settings stay as they are.|Διαχείριση απεγκατάστασης: διαγράφει μια εφαρμογή με ό,τι άφησε πίσω της, ακόμη κι αν αντιστέκεται.\n\nΠροστασία από κρασάρισμα: όταν μια εφαρμογή γεμίζει τη RAM μέχρι να κολλήσει ο υπολογιστής, το Sys-Torming τη φρενάρει και, αν δεν φτάνει, την κλείνει. Τότε χάνεται ό,τι δεν είχες αποθηκεύσει σε αυτήν. Αν δεν τη θέλεις, τη σβήνεις στις Ρυθμίσεις.\n\nΆδεια και όροι είναι νέοι: το Sys-Torming είναι πλέον δωρεάν και ανοιχτού κώδικα. Οι ρυθμίσεις σου μένουν όπως είναι.") : L.T("The next step after Ram-Ming. Sys-Torming shows how much electricity your PC uses right now and what it costs. You decide how much processor, RAM, internet and graphics each app may take.\n\nNothing is held back until you say so. Only when an app fills the RAM until the PC hangs, it brakes that app, and closes it if that is not enough. You can switch this off in Settings.|Το επόμενο βήμα μετά το Ram-Ming. Το Sys-Torming δείχνει πόσο ρεύμα καίει ο υπολογιστής σου αυτή τη στιγμή και τι κοστίζει. Εσύ ορίζεις πόσο επεξεργαστή, RAM, internet και γραφικά θα παίρνει κάθε εφαρμογή.\n\nΤίποτα δεν περιορίζεται πριν το πεις εσύ. Μόνο όταν μια εφαρμογή γεμίζει τη RAM μέχρι να κολλήσει ο υπολογιστής, τη φρενάρει και, αν δεν φτάνει, την κλείνει. Αν δεν το θέλεις, το σβήνεις στις Ρυθμίσεις."),
                 L.T("Accept|Αποδοχή"), L.T("Quit|Έξοδος"), yes =>
                 {
                     if (!yes) { host.Quit(); return; }
@@ -357,7 +361,7 @@ namespace SysTorming
         {
             loading = true;
             Settings s = host.S;
-            Check("GameMode", s.GameMode); Check("Notify", s.Notify); Check("FreeRam", s.FreeRam); Check("Remember", s.Remember); Check("Guard", s.Guard); Check("Boot", host.Boot);
+            Check("GameMode", s.GameMode); Check("Notify", s.Notify); Check("FreeRam", s.FreeRam); Check("Remember", s.Remember); Check("Guard", s.Guard); Check("ReadCpu", s.ReadCpu); Check("Boot", host.Boot);
             foreach (int n in new[] { 0, 200, 500, 2000 }) Check("Net" + n, s.GameNet == n);
             Check("LangEl", L.Greek); Check("LangEn", !L.Greek);
             Get<TextBox>("Price").Text = s.Price.ToString("0.####", L.Culture);
@@ -681,8 +685,34 @@ namespace SysTorming
                     : L.F("{0}: highest {1} ({2}), lowest {3} ({4}), {5} on average.|{0}: μέγιστη {1} ({2}), ελάχιστη {3} ({4}), {5} κατά μέσο όρο.", mine.Name, Fmt.Degrees(whole.Max), whole.MaxAt.ToString(form, L.Culture), Fmt.Degrees(whole.Min), whole.MinAt.ToString(form, L.Culture), Fmt.Degrees(whole.Average)));
                 Text("HeatHead", day ? L.T("Now, and in 24 hours|Τώρα, και σε 24 ώρες") : days || runs ? L.T("Now, and in 30 days|Τώρα, και σε 30 ημέρες") : L.T("Now, and in 12 months|Τώρα, και σε 12 μήνες"));
                 Show("NoSensors", sensors.Count == 0);
-                Show("NoCpu", known.All(k => k.Part != Part.Processor));
+                Show("NoCpu", warm.All(k => k.Part != Part.Processor));
+                CpuSays(shot == null ? Reach.Off : shot.Reach, shot != null && shot.Gaming);
             }
+        }
+
+        /// <summary>What is missing until the processor shows up too, and the button that goes on from there.</summary>
+        void CpuSays(Reach r, bool playing)
+        {
+            bool off = !host.S.ReadCpu;
+            Text("CpuMiss", off ? L.T("Processor: only an administrator can read its temperature, through the free driver PawnIO. Windows then asks you each time Sys-Torming opens.|Επεξεργαστής: τη θερμοκρασία του τη διαβάζει μόνο διαχειριστής, με τον δωρεάν οδηγό PawnIO. Τα Windows θα σε ρωτούν κάθε φορά που ανοίγει το Sys-Torming.")
+                : r == Reach.NoDriver ? L.T("Processor: the driver PawnIO is missing. Install it from its own page, and this goes on by itself. The anti-cheat of FACEIT does not allow it.|Επεξεργαστής: λείπει ο οδηγός PawnIO. Εγκατάστησέ τον από τη σελίδα του, και συνεχίζω μόνος μου. Το anti-cheat του FACEIT δεν τον επιτρέπει.")
+                : r == Reach.Refused ? L.T("Processor: without your yes to Windows I cannot read it.|Επεξεργαστής: χωρίς το «Ναι» σου στα Windows δεν μπορώ να τον διαβάσω.")
+                : r == Reach.Failed ? L.T("Processor: the driver gives no answer.|Επεξεργαστής: ο οδηγός δεν απαντάει.")
+                : r == Reach.Unknown ? L.T("Processor: I do not know how to read this one. While the free app Core Temp runs, it shows up here.|Επεξεργαστής: αυτόν δεν ξέρω να τον διαβάζω. Όσο τρέχει η δωρεάν εφαρμογή Core Temp, φαίνεται εδώ.")
+                : r == Reach.Off && playing ? L.T("Processor: I ask Windows for it when you stop playing, not now.|Επεξεργαστής: θα τον ζητήσω από τα Windows όταν σταματήσεις να παίζεις, όχι τώρα.")
+                : L.T("Processor: say yes when Windows asks. The first number follows in a moment.|Επεξεργαστής: πάτα «Ναι» όταν ρωτήσουν τα Windows. Ο πρώτος αριθμός έρχεται αμέσως μετά."));
+            Text("CpuGoText", off ? L.T("Show it too|Δείξε και αυτόν") : r == Reach.NoDriver ? L.T("Open pawnio.eu|Άνοιξε το pawnio.eu") : r == Reach.Off ? L.T("Ask now|Ρώτα τώρα") : L.T("Ask again|Ρώτα ξανά"));
+            Show("CpuGo", off || r == Reach.Off && playing || r == Reach.NoDriver || r == Reach.Refused || r == Reach.Failed);
+        }
+
+        void CpuGo()
+        {
+            Snapshot s = host.Last;
+            if (!host.S.Welcomed) return;
+            if (!host.S.ReadCpu) { host.Change(x => x.ReadCpu = true); host.AskAgain(); Load(); }
+            else if (s != null && s.Reach == Reach.NoDriver) try { System.Diagnostics.Process.Start("https://pawnio.eu"); } catch (System.ComponentModel.Win32Exception) { Tell("PawnIO", "https://pawnio.eu"); } // the browser opens it, not Sys-Torming
+            else host.AskAgain();
+            Heat();
         }
 
         public void Happened(Happening h) { log.Insert(0, new LogLine(h)); while (log.Count > 100) log.RemoveAt(log.Count - 1); Show("NoLog", false); }
