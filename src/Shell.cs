@@ -65,6 +65,28 @@ namespace SysTorming
 
     public sealed class TopLine { public string Name { get; set; } public string Value { get; set; } public double Part { get; set; } }
 
+    /// <summary>One sensor in the list: what it says now, and its lowest and highest.</summary>
+    public sealed class SensorLine : INotifyPropertyChanged
+    {
+        public event PropertyChangedEventHandler PropertyChanged;
+        public string Key { get; private set; }
+        public string Name { get; private set; }
+        public string Model { get; private set; }
+        public string Now { get; private set; }
+        public string Low { get; private set; }
+        public string High { get; private set; }
+        public string Status { get { return L.F("{0} now, lowest {1}, highest {2}|{0} τώρα, ελάχιστη {1}, μέγιστη {2}", Now, Low, High); } }
+        public SensorLine(string key) { Key = key; }
+        public void Set(string name, string model, string now, string low, string high)
+        {
+            if (Name == name && Model == model && Now == now && Low == low && High == high) return;
+            Name = name; Model = model; Now = now; Low = low; High = high;
+            if (PropertyChanged != null) PropertyChanged(this, new PropertyChangedEventArgs("")); // all of it
+        }
+    }
+
+    public sealed class RunLine { public string When { get; set; } public string Title { get; set; } public string Detail { get; set; } }
+
     public sealed class LogLine
     {
         public string Time { get; private set; }
@@ -129,6 +151,7 @@ namespace SysTorming
         IList<Sample> History { get; }
         IList<Happening> Log { get; }
         Book Book { get; }
+        Climate Climate { get; }
         bool Boot { get; set; }
         string Label { get; }
         void Change(Action<Settings> edit);
@@ -149,7 +172,8 @@ namespace SysTorming
         readonly IHost host;
         readonly ObservableCollection<AppLine> lines = new ObservableCollection<AppLine>();
         readonly ObservableCollection<LogLine> log = new ObservableCollection<LogLine>();
-        static readonly string[] Pages = { "Apps", "Gone", "Energy", "Log", "Set" };
+        readonly ObservableCollection<SensorLine> sensors = new ObservableCollection<SensorLine>();
+        static readonly string[] Pages = { "Apps", "Gone", "Energy", "Heat", "Log", "Set" };
         bool loading;
         string sort = "Watts";
         DateTime sorted;
@@ -200,7 +224,7 @@ namespace SysTorming
             apps.SelectionChanged += delegate { AppLine l = apps.SelectedItem as AppLine; if (!loading && l != null) Choose(l.Key); };
             apps.MouseDoubleClick += (o, a) => { if (!Within<Button>(a.OriginalSource as DependencyObject) && Within<ListBoxItem>(a.OriginalSource as DependencyObject)) Prefer(false); };
             apps.KeyDown += (o, a) => { if (a.Key == Key.Enter && !(a.OriginalSource is Button)) { Prefer(false); a.Handled = true; } };
-            foreach (string p in Pages) { string mine = p; Get<RadioButton>("Tab" + p).Checked += delegate { foreach (string q in Pages) Show("Page" + q, q == mine); if (mine == "Energy") Energy(); if (mine == "Gone" && gone == null) LookGone(); }; }
+            foreach (string p in Pages) { string mine = p; Get<RadioButton>("Tab" + p).Checked += delegate { foreach (string q in Pages) Show("Page" + q, q == mine); if (mine == "Energy") Energy(); if (mine == "Heat") Heat(); if (mine == "Gone" && gone == null) LookGone(); }; }
             Uninstaller();
             foreach (string p in new[] { "Name", "Watts", "Cpu", "Ram", "Net", "Gpu" }) { string mine = p; Click("By" + p, delegate { sort = mine; sorted = default(DateTime); Heads(); Refresh(); }); }
             Heads();
@@ -225,6 +249,9 @@ namespace SysTorming
             Pick("LangEl", delegate { host.Change(s => s.Lang = "el"); host.Rebuild(); });
             Pick("LangEn", delegate { host.Change(s => s.Lang = "en"); host.Rebuild(); });
             foreach (string p in new[] { "Span24", "Span30", "Span12" }) Get<RadioButton>(p).Checked += delegate { Energy(); };
+            Get<ListBox>("Sensors").ItemsSource = sensors;
+            Get<ListBox>("Sensors").SelectionChanged += delegate { if (!loading) Heat(); };
+            foreach (string p in new[] { "Heat24", "Heat30", "Heat12", "HeatRuns" }) Get<RadioButton>(p).Checked += delegate { Heat(); };
             Click("PriceSet", Price);
             Click("PlugSet", Plug);
             Click("PlugAuto", delegate { host.Change(s => { s.Rest = 0; s.RestByUser = false; }); Load(); });
@@ -566,6 +593,7 @@ namespace SysTorming
             loading = false;
             First(s, set);
             if (Shown("PageEnergy") && turn % 20 == 0) Energy();
+            if (Shown("PageHeat") && turn % 2 == 0) Heat();
 
             RamMing r2 = s.RamMing;
             double usedRam = s.Ram.Total <= 0 ? 0 : Math.Max(0, Math.Min(1, 1 - (double)s.Ram.Available / s.Ram.Total));
@@ -603,6 +631,58 @@ namespace SysTorming
             Show("NoTop", top.All(t => t.Value < .5));
             double sum = bars.Sum(b => b.Wh);
             Text("Forecast", L.F("Together {0}, {1}.|Σύνολο {0}, {1}.", Fmt.Kwh(sum), Fmt.Cost(sum, s)) + (month < 0 ? " " + L.T("After three days I can say what a month costs.|Μετά από τρεις ημέρες θα σου λέω πόσο βγαίνει ο μήνας.") : " " + L.F("At this pace a month is {0}, about {1}.|Με αυτόν τον ρυθμό ο μήνας βγαίνει {0}, περίπου {1}.", Fmt.Kwh(month), Fmt.Cost(month, s))));
+        }
+
+        void Heat()
+        {
+            Snapshot shot = host.Last;
+            List<Warm> warm = shot == null ? new List<Warm>() : shot.Warm;
+            DateTime now = DateTime.Now, from;
+            bool day = Checked("Heat24"), days = Checked("Heat30"), runs = Checked("HeatRuns");
+            DateTime hour = new DateTime(now.Year, now.Month, now.Day, now.Hour, 0, 0), month = new DateTime(now.Year, now.Month, 1);
+            from = day ? hour.AddHours(-23) : days || runs ? now.Date.AddDays(-29) : month.AddMonths(-11);
+            ListBox list = Get<ListBox>("Sensors");
+            lock (host.Climate)
+            {
+                List<Warm> known = host.Climate.Sensors(from);
+                bool was = loading;
+                loading = true; // the list is filled, nobody has chosen anything
+                foreach (SensorLine old in sensors.Where(l => known.All(k => k.Key != l.Key)).ToList()) sensors.Remove(old);
+                for (int i = 0; i < known.Count; i++)
+                {
+                    SensorLine l = sensors.FirstOrDefault(x => x.Key == known[i].Key);
+                    if (l == null) sensors.Insert(i, l = new SensorLine(known[i].Key)); else if (sensors.IndexOf(l) != i) sensors.Move(sensors.IndexOf(l), i);
+                    Warm at = warm.FirstOrDefault(x => x.Key == l.Key);
+                    Range r = host.Climate.Over(l.Key, from);
+                    l.Set(known[i].Name, known[i].Model, at == null ? "–" : Fmt.Degrees(at.Now), Fmt.Degrees(r.Min), Fmt.Degrees(r.Max));
+                }
+                if (list.SelectedItem == null && sensors.Count > 0) list.SelectedIndex = 0;
+                loading = was;
+
+                SensorLine mine = list.SelectedItem as SensorLine;
+                string key = mine == null ? "" : mine.Key;
+                Show("Thermo", !runs); Show("RunsBox", runs);
+                if (runs)
+                {
+                    List<Session> all = host.Climate.Sessions(60);
+                    Get<ItemsControl>("Runs").ItemsSource = all.Select(s => new RunLine
+                    {
+                        When = s.Start.ToString(s.Start.Date == now.Date ? "HH:mm" : "d MMM HH:mm", L.Culture), Detail = host.Climate.Say(s),
+                        Title = (s.Key == "" ? L.T("This PC|Αυτός ο υπολογιστής") : s.Name) + ", " + Fmt.Time(s.End - s.Start) + (s.Open && (now - s.End).TotalMinutes < 2 ? L.T(", still running|, ακόμα ανοιχτό") : "")
+                    }).ToList();
+                    Show("NoRuns", all.Count == 0);
+                }
+                else Get<Thermo>("Thermo").Show(day ? host.Climate.Hours(key, now) : days ? host.Climate.Days(key, now) : host.Climate.Months(key, now), day ? "HH:mm" : days ? "d MMM" : "MMM yy", day ? 4 : days ? 5 : 1);
+
+                Range whole = key == "" ? null : host.Climate.Over(key, from);
+                string form = day ? "HH:mm" : "d MMM, HH:mm";
+                Text("HeatNote", runs ? L.T("A session lasts from switching the PC on until it sleeps or is switched off, and for a game until you close it.|Μια συνεδρία κρατάει από όταν ανοίγει ο υπολογιστής μέχρι να κοιμηθεί ή να κλείσει, και για ένα παιχνίδι μέχρι να το κλείσεις.")
+                    : whole == null ? L.T("Fills up as the PC runs.|Γεμίζει όσο δουλεύει ο υπολογιστής.")
+                    : L.F("{0}: highest {1} ({2}), lowest {3} ({4}), {5} on average.|{0}: μέγιστη {1} ({2}), ελάχιστη {3} ({4}), {5} κατά μέσο όρο.", mine.Name, Fmt.Degrees(whole.Max), whole.MaxAt.ToString(form, L.Culture), Fmt.Degrees(whole.Min), whole.MinAt.ToString(form, L.Culture), Fmt.Degrees(whole.Average)));
+                Text("HeatHead", day ? L.T("Now, and in 24 hours|Τώρα, και σε 24 ώρες") : days || runs ? L.T("Now, and in 30 days|Τώρα, και σε 30 ημέρες") : L.T("Now, and in 12 months|Τώρα, και σε 12 μήνες"));
+                Show("NoSensors", sensors.Count == 0);
+                Show("NoCpu", known.All(k => k.Part != Part.Processor));
+            }
         }
 
         public void Happened(Happening h) { log.Insert(0, new LogLine(h)); while (log.Count > 100) log.RemoveAt(log.Count - 1); Show("NoLog", false); }

@@ -4,7 +4,7 @@
 
 See how much electricity your PC uses right now, decide how much each app may take, put your game first, and delete apps with everything they leave behind. Free and open source, for Windows 10 and 11, by ATLAS-XV. **This is a beta.**
 
-[Ελληνικά](README.el.md) · **[Download Sys-Torming-Setup.exe](https://github.com/ATLAS-XV/Sys-Torming/releases/download/v1.3.0/Sys-Torming-Setup.exe)** · [All releases](https://github.com/ATLAS-XV/Sys-Torming/releases)
+[Ελληνικά](README.el.md) · **[Download Sys-Torming-Setup.exe](https://github.com/ATLAS-XV/Sys-Torming/releases/download/v1.4.0/Sys-Torming-Setup.exe)** · [All releases](https://github.com/ATLAS-XV/Sys-Torming/releases)
 
 ![The Sys-Torming window: watts now, watts per part and per app, and the list of apps](pictures/main.png)
 
@@ -23,6 +23,13 @@ See how much electricity your PC uses right now, decide how much each app may ta
 **Watts and costs**
 - Shows what the PC uses now in watts, and in kWh and money for today, this month and earlier
 - Shows it per part and per app. What is an estimate is marked with ≈
+
+**Temperatures**
+- Shows how warm the graphics card and the disks are now, with the lowest and highest of the last 24 hours, 30 days or 12 months
+- Keeps them for each session too: from switching the PC on until you switch it off, and for each game you play. When you close a game it tells you how warm things got
+- The processor shows up only while the free app [Core Temp](https://www.alcpu.com/CoreTemp/) runs. Windows does not tell its temperature to ordinary programs, and Sys-Torming brings no driver of its own
+
+![The Temperatures page: the lowest, highest and average of each part, hour by hour](pictures/heat.png)
 
 **Limits for each app**
 - Processor: an exact limit, from 1%
@@ -58,7 +65,7 @@ It works together with [Ram-Ming](https://github.com/ATLAS-XV/Ram-Ming): while t
 
 ## Download
 
-1. Download [Sys-Torming-Setup.exe](https://github.com/ATLAS-XV/Sys-Torming/releases/download/v1.3.0/Sys-Torming-Setup.exe).
+1. Download [Sys-Torming-Setup.exe](https://github.com/ATLAS-XV/Sys-Torming/releases/download/v1.4.0/Sys-Torming-Setup.exe).
 2. Double-click it and choose Install.
 3. Choose Open Sys-Torming. From then on you find it in the Start menu.
 
@@ -100,6 +107,7 @@ For trying things out, `--demo` shows made-up apps, `--settings <folder>` keeps 
 | `src/Core.cs` | The rules: what each program is, what may be done to it, and when it is time to step in |
 | `src/Engine.cs` | Looks, decides and acts |
 | `src/Native.cs`, `src/Energy.cs` | What is read from Windows and from the sensors |
+| `src/Heat.cs` | Temperatures of disks and processor, and their history |
 | `src/Hold.cs` | Limits and priorities, and lifting them again, also after a crash |
 | `src/Remove.cs` | Finding and deleting what belongs to an app, and `Guard`: what is never deleted |
 | `src/App.cs` | Start, the icon next to the clock, settings |

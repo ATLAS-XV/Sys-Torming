@@ -29,7 +29,7 @@ static partial class Tests
         L.Greek = false;
         switch (a.Length == 0 ? "" : a[0])
         {
-            case "rules": Names(); Limits(); Making(); Choosing(); Pressing(); Splitting(); Speed(); Watts(); Adding(); Cooperating(); Rooming(); Preferences(); Guarding(); Naming(); Saving(); break;
+            case "rules": Names(); Limits(); Making(); Choosing(); Pressing(); Splitting(); Speed(); Watts(); Adding(); Cooperating(); Rooming(); Preferences(); Guarding(); Naming(); Saving(); Warming(); break;
             case "wipe": Wipe(); break;
             case "hog": Hog(); break;
             case "room": MakeRoom(); break;
@@ -392,6 +392,66 @@ static partial class Tests
         none.Close();
     }
 
+    static void Warming()
+    {
+        Console.WriteLine("Temperatures");
+        DateTime now = DateTime.Now, t = now.AddMinutes(-30), boot = now.AddDays(-1);
+        Func<string, double, Warm> warm = (key, now1) => new Warm { Key = key, Part = key == "gpu" ? Part.Graphics : Part.Disk, Label = key == "gpu" ? "" : "C:", Model = "m", Now = now1 };
+        Climate m = new Climate();
+        Session ended = null;
+        for (int i = 0; i <= 600; i++) // twenty minutes, ten of them in a game
+        {
+            bool play = i >= 100 && i < 400;
+            Session e = m.Add(t.AddSeconds(2 * i), 2, new[] { warm("gpu", play ? 70 + i % 5 : 40), warm("disk", 30) }, play ? "game:x" : null, play ? "Game X" : null, boot);
+            if (e != null) ended = e;
+        }
+        Range r = m.Over("gpu", now.AddHours(-23));
+        Ok(r.Min == 40 && r.Max == 74 && Math.Abs(r.Average - 56) < .5, "lowest, highest and average: " + r.Min + " " + r.Max + " " + r.Average.ToString("0.0"));
+        Ok(ended != null && ended.Name == "Game X" && ended.Of["gpu"].Min == 70 && ended.Of["gpu"].Max == 74 && Math.Abs((ended.End - ended.Start).TotalMinutes - 10) < .2, "a game that ends says how warm it got, without the time before and after it");
+        Ok(m.Say(ended) == "Graphics card 70 to 74 °C, Disk C: 30 °C", m.Say(ended));
+        Ok(m.Sessions(9).Count == 2 && m.Sessions(9).Count(s => s.Key == "" && s.Open) == 1, "the session of the PC goes on");
+        Ok(m.Hours("gpu", now).Count == 24 && m.Hours("gpu", now).Any(s => s.Range != null && s.Range.Max == 74) && m.Days("gpu", now).Count == 30 && m.Months("gpu", now).Count(s => s.Range != null) >= 1 && m.Hours("none", now).All(s => s.Range == null), "hours, days and months, empty where nothing is known");
+        string f = Path.Combine(Path.GetTempPath(), "sys-torming-test-" + Guid.NewGuid().ToString("N"), "heat.txt");
+        m.Save(f, now); m.Save(f, now);
+        Climate n = Climate.Load(f);
+        Range q = n.Over("gpu", now.AddDays(-20));
+        Ok(q.Min == 40 && q.Max == 74 && Math.Abs(q.Average - r.Average) < .1 && n.Sessions(9).Count == 2 && n.Say(n.Sessions(9).First(s => s.Key != "")) == m.Say(ended) && n.Sensors(now.AddDays(-2)).Count == 2, "it all comes back from the disk");
+        n.Add(t.AddMinutes(24), 2, new[] { warm("gpu", 41) }, null, null, boot);
+        Ok(n.Sessions(9).Count(s => s.Key == "") == 1, "closed and opened again within minutes: the same session");
+        n.Add(t.AddMinutes(25), 2, new[] { warm("gpu", 41) }, null, null, t.AddMinutes(24.9).AddMinutes(1));
+        Ok(n.Sessions(9).Count(s => s.Key == "") == 2, "but not when the PC was switched off in between");
+        n.Add(t.AddMinutes(60), 2, new[] { warm("gpu", 41) }, null, null, boot);
+        Ok(n.Sessions(9).Count(s => s.Key == "") == 2 && n.Sessions(9).Count(s => s.Key == "" && s.Open) == 1, "after sleep a new one starts, and one of a few seconds is forgotten");
+        Ok(Climate.Parse(new[] { "", "h", "d\tgpu\tx\t1\t2", "s\tnever", "t\tgpu\t1", "n\tgpu\tNothing\t\t", "d\tgpu\t2026-01-01T00:00\t90\t2026-01-01T00:00\t20\t2026-01-01T00:00\t30\t5" }).Sessions(9).Count == 0, "nonsense is ignored");
+        Directory.Delete(Path.GetDirectoryName(f), true);
+        Ok(!Warm.Sane(0) && !Warm.Sane(-40) && !Warm.Sane(255) && Warm.Sane(28), "what no part can have is no temperature");
+
+        byte[] b = new byte[40]; b[12] = 1; b[26] = 33;
+        Ok(Disks.Told(b) == 33 && Disks.Told(new byte[40]) == -1 && Disks.Told(null) == -1, "a disk, as Windows tells it");
+        b = new byte[516]; b[6] = 190; b[11] = 29; b[18] = 194; b[23] = 31;
+        Ok(Disks.Smart(b) == 31 && Disks.Smart(new byte[516]) == -1 && Disks.Smart(null) == -1, "a disk, from its own notes");
+        b[18] = 5;
+        Ok(Disks.Smart(b) == 29, "or the air around it");
+
+        byte[] c = new byte[CoreTemp.Size];
+        Action<int, float> put = (at, v) => BitConverter.GetBytes(v).CopyTo(c, at);
+        BitConverter.GetBytes(4).CopyTo(c, CoreTemp.AtCores); BitConverter.GetBytes(1).CopyTo(c, CoreTemp.AtCores + 4); BitConverter.GetBytes(95).CopyTo(c, CoreTemp.AtMost);
+        for (int i = 0; i < 4; i++) put(CoreTemp.AtNow + 4 * i, 50 + i);
+        System.Text.Encoding.ASCII.GetBytes("Some CPU").CopyTo(c, CoreTemp.AtName);
+        Ok(CoreTemp.Parse(c).Now == 53 && CoreTemp.Parse(c).Model == "Some CPU", "Core Temp: the hottest core");
+        c[CoreTemp.AtBelow] = 1;
+        Ok(CoreTemp.Parse(c).Now == 45, "Core Temp: when it says how far it is from the limit");
+        c[CoreTemp.AtBelow] = 0; c[CoreTemp.AtFahrenheit] = 1; for (int i = 0; i < 4; i++) put(CoreTemp.AtNow + 4 * i, 122);
+        Ok(Math.Abs(CoreTemp.Parse(c).Now - 50) < .01 && CoreTemp.Parse(new byte[CoreTemp.Size]) == null, "Core Temp: Fahrenheit, and nothing at all");
+        string shared = "Sys-Torming-test-" + Guid.NewGuid().ToString("N");
+        using (System.IO.MemoryMappedFiles.MemoryMappedFile map = System.IO.MemoryMappedFiles.MemoryMappedFile.CreateNew(shared, 8192))
+        {
+            using (System.IO.MemoryMappedFiles.MemoryMappedViewAccessor v = map.CreateViewAccessor()) v.WriteArray(0, c, 0, c.Length);
+            Ok(CoreTemp.Read(shared) != null && Math.Abs(CoreTemp.Read(shared).Now - 50) < .01, "Core Temp: read the way it shares it");
+        }
+        Ok(CoreTemp.Read(shared) == null, "and nothing when it does not run");
+    }
+
     static void Adding()
     {
         Console.WriteLine("Hours, days, months");
@@ -735,6 +795,9 @@ static partial class Tests
             for (int i = 0; i < 6; i++) { Thread.Sleep(1000); w.Start(); g = sc.Scan(DateTime.UtcNow); r = s.Read(); p = m.Step(r, g, sc.Busy, set, 1); w.Stop(); }
             Console.WriteLine("  total {0:0.0} W = cpu {1:0.0} + ram {2:0.0} + card {3:0.0} + rest {4:0.0} + losses {5:0.0}", p.Total, p.Cpu, p.Ram, p.Card, p.Rest, p.Loss);
             Console.WriteLine("  measured: cpu {0}, card {1} ({2}); laptop {3}, on battery {4}; one look takes {5} ms", p.CpuMeasured, p.CardChip ? "chip only" : p.CardMeasured.ToString(), s.CardName, r.Laptop, r.OnBattery, w.ElapsedMilliseconds / 6);
+            Disks d = new Disks();
+            d.Read(DateTime.UtcNow); Thread.Sleep(1500);
+            foreach (Warm t in r.Warm.Concat(d.Read(DateTime.UtcNow))) Console.WriteLine("  {0,-14} {1,3:0} C  {2}", t.Name, t.Now, t.Model);
             foreach (AppGroup x in g.OrderByDescending(x => x.Watts).Take(6)) Console.WriteLine("    {0,-26} {1,6:0.00} W  cpu {2,5:0.0}%  ram {3,5} MB  net {4,6:0} KB/s  gpu {5,4:0}%  {6}", x.Name, x.Watts, x.CpuShare * 100, x.Ram >> 20, x.NetPerSec / 1024, x.GpuShare * 100, x.Id.Lock == null ? "" : "locked");
             Ok(p.Total > 5 && p.Total < 1500, "a believable total");
             Near(g.Sum(x => x.Watts) + p.Base, p.Total - .01, p.Total + .01, "programs and the rest add up");

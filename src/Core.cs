@@ -796,6 +796,9 @@ namespace SysTorming
         public static string Watts(double w) { return (w < 10 ? w.ToString("0.0", L.Culture) : w.ToString("0", L.Culture)) + " W"; }
         public static string Kwh(double wh) { double k = wh / 1000; return k.ToString(k < 10 ? "0.00" : k < 100 ? "0.0" : "0", L.Culture) + " kWh"; }
         public static string Percent(double share) { double p = share * 100; return (p < 9.95 ? p.ToString("0.0", L.Culture) : p.ToString("0", L.Culture)) + "%"; }
+        public static string Time(TimeSpan t) { int m = Math.Max(1, (int)Math.Round(t.TotalMinutes)), h = m / 60; m %= 60; return h == 0 ? L.F(m == 1 ? "1 minute|1 λεπτό" : "{0} minutes|{0} λεπτά", m) : m == 0 ? L.F(h == 1 ? "1 hour|1 ώρα" : "{0} hours|{0} ώρες", h) : L.F("{0} h {1} min|{0} ώ. {1} λ.", h, m); }
+        public static string Degrees(double c) { return Math.Round(c).ToString("0", L.Culture) + " °C"; }
+        public static string Degrees(double from, double to) { return Math.Round(from) == Math.Round(to) ? Degrees(from) : L.F("{0} to {1}|{0} έως {1}", Math.Round(from).ToString("0", L.Culture), Degrees(to)); }
         public static string Cost(double wh, Settings s) { return (wh / 1000 * s.Price).ToString("0.00", L.Culture) + " " + s.Money; }
     }
 

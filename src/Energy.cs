@@ -22,6 +22,7 @@ namespace SysTorming
         public bool HasCard, HasBattery, OnBattery, Laptop;
         public double Drain = -1, Charge; // watts out of and into the battery
         public Dictionary<int, double[]> Gpu = new Dictionary<int, double[]>(); // per process: share of the built-in one, of the card, and what Task Manager would show
+        public List<Warm> Warm = new List<Warm>(); // the temperatures it gives
     }
 
     public sealed class Power
@@ -370,8 +371,28 @@ namespace SysTorming
         [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)] static extern int CM_Locate_DevNodeW(out uint inst, string id, uint flags);
         [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)] static extern int CM_Get_DevNode_PropertyW(uint inst, ref PropKey key, out uint type, [Out] byte[] buf, ref uint size, uint flags);
 
+        [StructLayout(LayoutKind.Sequential)] struct OpenLuid { public uint Low; public int High; public uint Adapter; }
+        [StructLayout(LayoutKind.Sequential)] struct Query { public uint Adapter, Type; public IntPtr Data; public uint Size; }
+        [DllImport("gdi32.dll")] static extern int D3DKMTOpenAdapterFromLuid(ref OpenLuid o);
+        [DllImport("gdi32.dll")] static extern int D3DKMTQueryAdapterInfo(ref Query q);
+        [DllImport("gdi32.dll")] static extern int D3DKMTCloseAdapter(ref uint adapter);
+
+        /// <summary>Graphics that may know how warm they are.</summary>
+        sealed class Chip
+        {
+            public long Luid;
+            public string Id, Name; // "VEN_1002&DEV_67DF"
+            public bool Own; // a card of its own, not a part of the processor
+            public readonly List<uint> At = new List<uint>(); // where Windows says whether it sleeps
+            public double Now = -1, Asked = -100;
+            public int Silent; // how often it said nothing. -1: it has answered before
+        }
+
         const long Big = 1L << 30;
-        IntPtr query, power, engines;
+        IntPtr query, power, engines, zones;
+        readonly List<Chip> chips = new List<Chip>();
+        readonly Dictionary<string, double> zoneFirst = new Dictionary<string, double>();
+        readonly HashSet<string> zoneLives = new HashSet<string>();
         readonly HashSet<string> cards = new HashSet<string>(StringComparer.OrdinalIgnoreCase); // "0x00000000_0x0000E487" of each separate card
         readonly List<uint> nvidiaAt = new List<uint>(), radeonAt = new List<uint>(); // where Windows says whether the card sleeps
         readonly HashSet<string> radeons = new HashSet<string>(); // "VEN_1002&DEV_67DF" of each separate card from AMD
@@ -390,6 +411,7 @@ namespace SysTorming
             {
                 if (PdhAddEnglishCounterW(query, @"\Energy Meter(*)\Power", IntPtr.Zero, out power) != 0) power = IntPtr.Zero;
                 if (PdhAddEnglishCounterW(query, @"\GPU Engine(*)\Utilization Percentage", IntPtr.Zero, out engines) != 0) engines = IntPtr.Zero;
+                if (PdhAddEnglishCounterW(query, @"\Thermal Zone Information(*)\High Precision Temperature", IntPtr.Zero, out zones) != 0) zones = IntPtr.Zero;
                 PdhCollectQueryData(query);
             }
             BatteryState b;
@@ -408,7 +430,9 @@ namespace SysTorming
                         object luid = a.GetValue("AdapterLuid"), vendor = a.GetValue("VendorId"), device = a.GetValue("DeviceId"), ram = a.GetValue("DedicatedVideoMemory");
                         if (luid == null || vendor == null) continue;
                         long l = Convert.ToInt64(luid, CultureInfo.InvariantCulture), v = Convert.ToInt64(vendor, CultureInfo.InvariantCulture), m = ram == null ? 0 : Convert.ToInt64(ram, CultureInfo.InvariantCulture);
-                        if (v != 0x10DE && !(v == 0x1002 && m > 3 * Big) && !(v == 0x8086 && m > 3 * Big)) continue; // the others are part of the processor
+                        bool own = v == 0x10DE || v == 0x1002 && m > 3 * Big || v == 0x8086 && m > 3 * Big;
+                        if (device != null && l != 0 && (own || v == 0x1002 || v == 0x8086)) chips.Add(new Chip { Luid = l, Own = own, Name = a.GetValue("Description") as string ?? "", Id = string.Format(CultureInfo.InvariantCulture, "VEN_{0:X4}&DEV_{1:X4}", v, Convert.ToInt64(device, CultureInfo.InvariantCulture)) });
+                        if (!own) continue; // the others are part of the processor
                         cards.Add(string.Format(CultureInfo.InvariantCulture, "0x{0:X8}_0x{1:X8}", (l >> 32) & 0xFFFFFFFF, l & 0xFFFFFFFF));
                         CardName = a.GetValue("Description") as string ?? CardName;
                         if (v == 0x10DE) nvml = true;
@@ -428,7 +452,9 @@ namespace SysTorming
             {
                 uint inst;
                 bool radeon = radeons.Any(r => id.IndexOf(r, StringComparison.OrdinalIgnoreCase) >= 0);
-                if ((radeon || id.IndexOf("VEN_10DE", StringComparison.OrdinalIgnoreCase) >= 0) && CM_Locate_DevNodeW(out inst, id, 0) == 0) (radeon ? radeonAt : nvidiaAt).Add(inst);
+                if (CM_Locate_DevNodeW(out inst, id, 0) != 0) continue;
+                if (radeon || id.IndexOf("VEN_10DE", StringComparison.OrdinalIgnoreCase) >= 0) (radeon ? radeonAt : nvidiaAt).Add(inst);
+                foreach (Chip c in chips.Where(c => id.IndexOf(c.Id, StringComparison.OrdinalIgnoreCase) >= 0)) c.At.Add(inst);
                 if (radeon) libraries.AddRange(NextToDriver(id));
             }
             if (radeons.Count > 0) amd = new Amd(libraries.Concat(new[] { Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), Library) }), radeons);
@@ -449,9 +475,9 @@ namespace SysTorming
         }
 
         /// <summary>True when Windows says that every separate card is switched off. Asking this does not wake it.</summary>
-        bool Asleep()
+        bool Asleep() { return Asleep((nvml ? nvidiaAt : new List<uint>()).Concat(amd != null ? radeonAt : new List<uint>()).ToList()); }
+        static bool Asleep(List<uint> places)
         {
-            List<uint> places = (nvml ? nvidiaAt : new List<uint>()).Concat(amd != null ? radeonAt : new List<uint>()).ToList();
             if (places.Count == 0) return false;
             PropKey k = new PropKey { Fmt = new Guid("a45c254e-df1c-4efd-8020-67d146a850e0"), Pid = 32 }; // Device_PowerData
             foreach (uint n in places)
@@ -491,10 +517,10 @@ namespace SysTorming
         /// </summary>
         double CardPower(double use)
         {
-            if (!nvml && amd == null || cards.Count == 0) return -1;
             double now = clock.Elapsed.TotalSeconds;
             if (use > .01) cardBusy = now;
             bool busy = now - cardBusy < 10;
+            if (!nvml && amd == null || cards.Count == 0) return -1;
             try
             {
                 if (!busy && Asleep()) { LetGo(); return cardWatts = 0; }
@@ -511,6 +537,56 @@ namespace SysTorming
             LetGo();
             nvml = false; amd = null;
             return cardWatts = -1;
+        }
+
+        /// <summary>What Task Manager shows too: the driver tells it to Windows, whoever made the card. As with the watts, a card that sleeps or has nothing to do is hardly ever asked.</summary>
+        void Warmth(List<Warm> all)
+        {
+            double now = clock.Elapsed.TotalSeconds;
+            foreach (Chip c in chips)
+            {
+                if (c.Silent >= 5) continue;
+                if (Asleep(c.At)) { c.Now = -1; continue; }
+                if (now - c.Asked >= (!c.Own ? 5 : now - cardBusy < 10 ? 0 : laptop ? 45 : 5))
+                {
+                    c.Asked = now;
+                    c.Now = Degrees(c.Luid);
+                    if (SysTorming.Warm.Sane(c.Now)) c.Silent = -1; else { c.Now = -1; if (c.Silent >= 0) c.Silent++; }
+                }
+                if (c.Now < 0) continue;
+                string key = "gpu:" + c.Id.ToLowerInvariant(), first = key;
+                for (int twin = 2; all.Any(w => w.Key == key); twin++) key = first + "#" + twin;
+                all.Add(new Warm { Key = key, Part = c.Own ? Part.Graphics : Part.Inside, Model = c.Name, Label = chips.Count(x => x.Own == c.Own && x.Now > 0) > 1 ? c.Name : "", Now = c.Now });
+            }
+        }
+
+        static double Degrees(long luid)
+        {
+            OpenLuid o = new OpenLuid { Low = (uint)luid, High = (int)(luid >> 32) };
+            if (D3DKMTOpenAdapterFromLuid(ref o) != 0) return -1;
+            IntPtr b = Marshal.AllocHGlobal(64);
+            try
+            {
+                for (int i = 0; i < 64; i += 8) Marshal.WriteInt64(b, i, 0);
+                Query q = new Query { Adapter = o.Adapter, Type = 62, Data = b, Size = 64 }; // KMTQAITYPE_ADAPTERPERFDATA
+                return D3DKMTQueryAdapterInfo(ref q) == 0 ? Marshal.ReadInt32(b, 56) / 10.0 : -1;
+            }
+            finally { Marshal.FreeHGlobal(b); D3DKMTCloseAdapter(ref o.Adapter); }
+        }
+
+        /// <summary>Sensors on the board that Windows itself knows, in tenths of a degree above absolute zero. Many boards give a number that never moves: only one that has moved is a sensor.</summary>
+        void Board(List<Warm> all)
+        {
+            foreach (KeyValuePair<string, double> z in Values(zones))
+            {
+                double c = z.Value / 10 - 273.15, first;
+                if (!SysTorming.Warm.Sane(c)) continue;
+                if (!zoneFirst.TryGetValue(z.Key, out first)) zoneFirst[z.Key] = first = c;
+                if (Math.Abs(c - first) >= 1) zoneLives.Add(z.Key);
+                if (!zoneLives.Contains(z.Key)) continue;
+                string name = z.Key.Substring(z.Key.LastIndexOf('.') + 1).ToUpperInvariant();
+                if (all.All(w => w.Key != "zone:" + name)) all.Add(new Warm { Key = "zone:" + name, Part = Part.Board, Label = name, Model = z.Key, Now = c });
+            }
         }
 
         static List<KeyValuePair<string, double>> Values(IntPtr counter)
@@ -585,9 +661,11 @@ namespace SysTorming
             {
                 Processor(r, Values(power));
                 Graphics(r, Values(engines), cards);
+                Board(r.Warm);
             }
             r.Card = CardPower(r.CardUse);
             r.CardChip = r.Card > 0 && amd != null && amd.ChipOnly;
+            Warmth(r.Warm);
             BatteryState b;
             if (CallNtPowerInformation(5, IntPtr.Zero, 0, out b, Marshal.SizeOf(typeof(BatteryState))) == 0 && b.Present != 0)
             {

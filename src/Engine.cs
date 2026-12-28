@@ -14,6 +14,7 @@ namespace SysTorming
         public Kind Kind;
         public string Title, Detail = "";
         public bool Loud; // to be told at once, whatever you are doing
+        public bool Tell; // worth a word next to the clock
         public DateTime At = DateTime.Now;
     }
 
@@ -38,6 +39,7 @@ namespace SysTorming
         public int Cap; // and the ceiling for the busy ones among them, percent of the processor. 0: none
         public double Today, Month, PerMonth;
         public RamMing RamMing;
+        public List<Warm> Warm = new List<Warm>(); // the temperatures now
         public long Freed; // by the last round of making room in RAM, and when it was
         public DateTime FreedAt;
     }
@@ -46,6 +48,7 @@ namespace SysTorming
     {
         public volatile Settings S;
         public readonly Book Book; // lock it while reading
+        public readonly Climate Climate; // this too
         public Action<Happening> Say = delegate { };
         public Action<double> Learned = delegate { };
 
@@ -53,6 +56,8 @@ namespace SysTorming
         readonly Scanner scanner = new Scanner();
         readonly Sensors sensors = new Sensors();
         readonly Meter meter = new Meter();
+        readonly Disks disks = new Disks();
+        string game, gameName; // that is played now, until it is closed
         readonly Hands hands = new Hands();
         readonly Focus focus = new Focus();
         readonly Room room = new Room();
@@ -74,12 +79,14 @@ namespace SysTorming
 
         static readonly string WindowsIcon = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "SystemSettingsBroker.exe");
         string EnergyFile { get { return Path.Combine(folder, "energy.txt"); } }
+        string HeatFile { get { return Path.Combine(folder, "heat.txt"); } }
 
         public Engine(string folder, Settings s)
         {
             this.folder = folder;
             S = s;
             Book = Book.Load(EnergyFile);
+            Climate = Climate.Load(HeatFile);
             cards = new Cards(Path.Combine(folder, "cards.txt"));
         }
 
@@ -123,7 +130,8 @@ namespace SysTorming
             last = at;
             Settings s = S;
             List<AppGroup> groups = scanner.Scan(utc);
-            Power power = meter.Step(sensors.Read(), groups, scanner.Busy, s, Math.Max(.001, dt));
+            Reading read = sensors.Read();
+            Power power = meter.Step(read, groups, scanner.Busy, s, Math.Max(.001, dt));
             lock (Book) Book.Add(now, dt, power, groups);
             if (at - saved > 300) { saved = at; Save(); }
             if (meter.HasLearned && !s.RestByUser && Math.Abs(meter.Learned - s.Rest) > Math.Max(.7, s.Rest * .1)) Learned(Math.Round(meter.Learned, 1));
@@ -133,6 +141,7 @@ namespace SysTorming
             candidate = front == null ? null : front.Key; candidateName = front == null ? null : front.Name;
             focus.Look(groups, s, utc);
             focus.Press(groups.Where(g => Wish.MakesWay(g, s, ramMing, focus, utc)).ToList(), scanner.Busy);
+            List<Warm> warm = Warmth(read, groups, now, utc, dt);
 
             Dictionary<string, Wish> wishes = new Dictionary<string, Wish>();
             Rescue.Order o = null;
@@ -144,7 +153,7 @@ namespace SysTorming
             MakeRoom(groups, wishes, s, utc);
             Tell(groups, wishes, s);
 
-            Snapshot shot = new Snapshot { Power = power, Ram = Native.Ram(), Gaming = focus.On, ByHand = focus.ByHand, Key = focus.Key, For = focus.Name, Cap = focus.Cap, NextKey = candidate, Next = candidateName, Calm = wishes.Values.Count(w => w.Calm), RamMing = ramMing, Freed = freed, FreedAt = freedAt, Rows = new List<Row>() };
+            Snapshot shot = new Snapshot { Power = power, Warm = warm, Ram = Native.Ram(), Gaming = focus.On, ByHand = focus.ByHand, Key = focus.Key, For = focus.Name, Cap = focus.Cap, NextKey = candidate, Next = candidateName, Calm = wishes.Values.Count(w => w.Calm), RamMing = ramMing, Freed = freed, FreedAt = freedAt, Rows = new List<Row>() };
             lock (Book) { shot.Today = Book.Today(now); shot.Month = Book.Month(now); shot.PerMonth = Book.PerMonth(now); }
             foreach (AppGroup g in groups)
             {
@@ -164,6 +173,25 @@ namespace SysTorming
                 if (s.Names.TryGetValue(l.Key, out n)) shot.Rows.Add(new Row { Key = l.Key, Name = n.Name, Path = n.Path, Limit = l.Value, Status = L.T("Not running. The limits wait for it|Δεν τρέχει. Τα όρια την περιμένουν") });
             }
             return shot;
+        }
+
+        /// <summary>All temperatures of this moment, written into the history. When a game was closed, it says how warm things got.</summary>
+        List<Warm> Warmth(Reading r, List<AppGroup> groups, DateTime now, DateTime utc, double dt)
+        {
+            List<Warm> all = r.Warm;
+            Warm cpu = CoreTemp.Read(CoreTemp.Shared);
+            if (cpu != null) all.Add(cpu);
+            all.AddRange(disks.Read(utc));
+            all = all.OrderBy(w => w.Part).ToList();
+
+            AppGroup g = groups.FirstOrDefault(x => x.Key == focus.Key && (x.Id.Game || focus.Plays(x.Key)));
+            if (g != null) { game = g.Key; gameName = g.Name; }
+            else if (game != null && groups.All(x => x.Key != game)) game = gameName = null;
+            Session ended;
+            string said = null;
+            lock (Climate) { ended = Climate.Add(now, dt, all, game, gameName, now.AddMilliseconds(-Native.Uptime)); if (ended != null) said = Climate.Say(ended); }
+            if (ended != null) { Say(new Happening { Kind = Kind.Info, Tell = true, Title = L.F("{0}: {1} of play|{0}: έπαιξες {1}", ended.Name, Fmt.Time(ended.End - ended.Start)), Detail = said }); Save(); }
+            return all;
         }
 
         /// <summary>The PC goes before one program.</summary>
@@ -261,7 +289,7 @@ namespace SysTorming
         public void Save()
         {
             if (!S.Welcomed) return;
-            try { lock (Book) Book.Save(EnergyFile, DateTime.Now); }
+            try { lock (Book) Book.Save(EnergyFile, DateTime.Now); lock (Climate) Climate.Save(HeatFile, DateTime.Now); }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
         }

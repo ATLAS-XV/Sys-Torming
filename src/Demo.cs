@@ -59,7 +59,43 @@ namespace SysTorming
             }
             double cpu = 31 + 3 * Math.Sin(wave), card = 38 + 2 * Math.Sin(wave * 1.3), rest = 11, ram = 2.1, inside = cpu + card + rest + ram;
             shot.Power = new Power { Cpu = cpu, Card = card, HasCard = true, Ram = ram, Rest = rest, RestKnown = true, CpuMeasured = true, CardMeasured = true, Loss = inside / .88 - inside, Total = inside / .88 };
+            for (int i = 0; i < Sensors.Length; i++) shot.Warm.Add(new Warm { Key = Sensors[i].Key, Part = Sensors[i].Part, Label = Sensors[i].Label, Model = Sensors[i].Model, Now = (Sensors[i].Now + (on ? 1.5 : -12)) + 1.5 * Math.Sin(wave * .3 + i) });
             return shot;
+        }
+
+        // ---- made-up temperatures
+        static readonly Warm[] Sensors =
+        {
+            new Warm { Key = "cpu", Part = Part.Processor, Model = "Example processor", Now = 64 }, new Warm { Key = "gpu", Part = Part.Graphics, Model = "Example card", Now = 71 },
+            new Warm { Key = "disk:c", Part = Part.Disk, Label = "C:", Model = "Example SSD", Now = 41 }, new Warm { Key = "disk:d", Part = Part.Disk, Label = "D:", Model = "Example hard disk", Now = 34 },
+        };
+        static string Between(double low, double high, DateTime from, double hours)
+        {
+            System.Globalization.CultureInfo c = System.Globalization.CultureInfo.InvariantCulture;
+            Func<double, string> at = part => from.AddHours(hours * part).ToString("yyyy-MM-ddTHH:mm", c);
+            return string.Join("\t", low.ToString("0.#", c), at(.1), high.ToString("0.#", c), at(.7), (low + (high - low) * .6).ToString("0.#", c), (hours * 3600).ToString("0", c));
+        }
+        public static Climate Climate()
+        {
+            List<string> all = new List<string>();
+            System.Globalization.CultureInfo c = System.Globalization.CultureInfo.InvariantCulture;
+            DateTime now = DateTime.Now, hour = new DateTime(now.Year, now.Month, now.Day, now.Hour, 0, 0);
+            Random dice = new Random(5);
+            foreach (Warm w in Sensors)
+            {
+                double swing = w.Part == Part.Disk ? .35 : 1; // a disk warms up slowly
+                all.Add(string.Join("\t", "n", w.Key, w.Part, w.Label, w.Model));
+                for (int i = 330; i >= 0; i--) { DateTime d = now.Date.AddDays(-i); double summer = 5 * Math.Cos((d.DayOfYear - 200) / 58.0); if (i == 0 || dice.NextDouble() > .08) all.Add("d\t" + w.Key + "\t" + d.ToString("yyyy-MM-ddTHH:mm", c) + "\t" + Between(w.Now - 33 * swing + summer + dice.NextDouble() * 3, w.Now + 4 * swing + summer + dice.NextDouble() * 5 * swing, d.AddHours(9), 13)); }
+                for (int i = 23; i >= 0; i--) if (i < 9 || i > 19) { bool played = i < 2 || i > 20; double low = w.Now - (played ? 14 : 31) * swing + dice.NextDouble() * 3; all.Add("h\t" + w.Key + "\t" + hour.AddHours(-i).ToString("yyyy-MM-ddTHH:mm", c) + "\t" + Between(low, low + (played ? 18 : 9) * swing + dice.NextDouble() * 3, hour.AddHours(-i), 1)); }
+            }
+            Action<string, string, double, double, bool, double> run = (key, name, ago, hours, open, top) =>
+            {
+                DateTime start = now.AddHours(-ago);
+                all.Add(string.Join("\t", "s", start.ToString("yyyy-MM-ddTHH:mm:ss", c), start.AddHours(hours).ToString("yyyy-MM-ddTHH:mm:ss", c), open ? "1" : "0", key, name));
+                foreach (Warm w in Sensors) { double swing = w.Part == Part.Disk ? .35 : 1; all.Add("t\t" + w.Key + "\t" + Between(w.Now - 27 * swing, w.Now + top * swing, start, hours)); }
+            };
+            run("game:demo", "Racing game", 99, 1.4, false, 6); run("", "", 100, 5, false, 6); run("game:demo", "Racing game", 28, 2.2, false, 4); run("", "", 30, 6.5, false, 4); run("", "", 8.5, 8.5, true, 3); run("game:demo", "Racing game", .63, .63, true, 3);
+            return SysTorming.Climate.Parse(all);
         }
 
         // ---- made-up programs for the uninstall page

@@ -45,6 +45,10 @@ namespace SysTorming
         [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int attr, out int val, int size);
         [DllImport("advapi32.dll")] static extern bool GetTokenInformation(IntPtr token, int what, out int value, int size, out int need);
 
+        [DllImport("kernel32.dll")] static extern ulong GetTickCount64();
+        /// <summary>Milliseconds since the PC was switched on.</summary>
+        public static double Uptime { get { return GetTickCount64(); } }
+
         public static RamState Ram()
         {
             MemStatus m = new MemStatus();

@@ -24,7 +24,7 @@
       </DockPanel>
       <TextBlock x:Name="Body" FontSize="14" LineHeight="21" TextWrapping="Wrap" Margin="0,20,0,0" AutomationProperties.LiveSetting="Assertive"/>
       <TextBlock x:Name="Where" Foreground="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,12,0,0"/>
-      <CheckBox x:Name="Forget" AutomationProperties.Name="{a:S 'Also delete my settings and energy history|Διαγραφή και ρυθμίσεων και ιστορικού ενέργειας'}" Margin="0,18,0,0"><StackPanel><TextBlock Text="{a:S 'Also delete my settings and energy history|Διαγραφή και ρυθμίσεων και ιστορικού ενέργειας'}" FontWeight="SemiBold" FontSize="14"/><TextBlock Text="{a:S 'Your limits, and what the PC has used so far|Τα όριά σου, και όσα έχει κάψει ο υπολογιστής ως τώρα'}" Foreground="{StaticResource Dim}"/></StackPanel></CheckBox>
+      <CheckBox x:Name="Forget" AutomationProperties.Name="{a:S 'Also delete my settings and history|Διαγραφή και ρυθμίσεων και ιστορικού'}" Margin="0,18,0,0"><StackPanel><TextBlock Text="{a:S 'Also delete my settings and history|Διαγραφή και ρυθμίσεων και ιστορικού'}" FontWeight="SemiBold" FontSize="14"/><TextBlock Text="{a:S 'Your limits, what the PC has used so far, and its temperatures|Τα όριά σου, όσα έχει κάψει ο υπολογιστής ως τώρα, και οι θερμοκρασίες του'}" Foreground="{StaticResource Dim}"/></StackPanel></CheckBox>
       <StackPanel Orientation="Horizontal" Margin="0,26,0,0">
         <Button x:Name="Yes" Style="{StaticResource Main}" Margin="0,0,12,0" IsDefault="True"><TextBlock x:Name="YesText" FontWeight="SemiBold" FontSize="15"/></Button>
         <Button x:Name="No" Style="{StaticResource Quiet}" IsCancel="True"><TextBlock x:Name="NoText" FontSize="15" Margin="6,0,6,0"/></Button>

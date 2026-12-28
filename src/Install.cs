@@ -127,7 +127,7 @@ namespace SysTorming
             new Cards(Path.Combine(SettingsFolder, "cards.txt")).Restore(k => true); // the graphics card each program starts on, as it was before
             if (settingsToo && Directory.Exists(SettingsFolder))
             {
-                foreach (string f in new[] { "settings.txt", "energy.txt", "cards.txt", "error.txt" }) { File.Delete(Path.Combine(SettingsFolder, f)); File.Delete(Path.Combine(SettingsFolder, f + ".new")); }
+                foreach (string f in new[] { "settings.txt", "energy.txt", "heat.txt", "cards.txt", "error.txt" }) { File.Delete(Path.Combine(SettingsFolder, f)); File.Delete(Path.Combine(SettingsFolder, f + ".new")); }
                 RemoveIfEmpty(SettingsFolder);
             }
         }

@@ -44,6 +44,7 @@ namespace SysTorming
         public IList<Sample> History { get; private set; }
         public IList<Happening> Log { get; private set; }
         public Book Book { get; private set; }
+        public Climate Climate { get; private set; }
         public string Label { get; private set; }
         public bool Test { get; private set; }
         public Places Places { get; private set; }
@@ -54,10 +55,11 @@ namespace SysTorming
             this.file = file; this.demo = demo; Test = test; engine = e; Places = places;
             Label = test ? (demo != null ? "demo" : L.T("test settings|δοκιμαστικές ρυθμίσεις")) : L.T("beta, by ATLAS-XV|beta, από τον ATLAS-XV");
             History = new List<Sample>(); Log = new List<Happening>();
-            if (engine == null) { demoSettings = Demo.Settings(); Book = Demo.Book(); History = Demo.Past(); Log = Demo.Log(); }
+            if (engine == null) { demoSettings = Demo.Settings(); Book = Demo.Book(); Climate = Demo.Climate(); History = Demo.Past(); Log = Demo.Log(); }
             else
             {
                 Book = engine.Book;
+                Climate = engine.Climate;
                 engine.Say = h => Ui(delegate { Note(h); });
                 engine.Learned = w => Ui(delegate { if (!S.RestByUser) { Change(s => s.Rest = w); if (shell != null) shell.Load(); } });
             }
@@ -180,6 +182,7 @@ namespace SysTorming
             while (Log.Count > 100) Log.RemoveAt(Log.Count - 1);
             if (shell != null) shell.Happened(h);
             if (h.Loud) tray.ShowBalloonTip(8000, h.Title, h.Detail, ToolTipIcon.Warning);
+            else if (h.Tell && S.Notify) tray.ShowBalloonTip(8000, h.Title, h.Detail == "" ? " " : h.Detail, ToolTipIcon.None);
             else if (h.Kind == Kind.Problem && S.Notify && (Last == null || !Last.Gaming)) tray.ShowBalloonTip(4000, h.Title, h.Detail == "" ? " " : h.Detail, ToolTipIcon.None);
         }
 

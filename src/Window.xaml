@@ -228,6 +228,31 @@
       </Grid>
     </DataTemplate>
 
+    <DataTemplate x:Key="SensorRow">
+      <Border x:Name="b" Background="Transparent" BorderBrush="Transparent" BorderThickness="3,0,0,0" Padding="9,6,8,7" Margin="0,0,0,4" ToolTip="{Binding Model}">
+        <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <Grid.RowDefinitions><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+          <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Bottom"/>
+          <TextBlock Grid.Column="1" Text="{Binding Now}" FontFamily="{StaticResource Steel}" FontSize="17" FontWeight="SemiBold" Margin="10,0,0,0"/>
+          <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,2,0,0">
+            <TextBlock Text="{Binding Low}" Foreground="{StaticResource Held}"/><TextBlock Text="  –  " Foreground="{StaticResource Dim}"/><TextBlock Text="{Binding High}" Foreground="{StaticResource Warn}"/>
+          </StackPanel>
+        </Grid>
+      </Border>
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True"><Setter TargetName="b" Property="Background" Value="{StaticResource Raised}"/><Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Volt}"/></DataTrigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <DataTemplate x:Key="RunRow">
+      <Grid Margin="0,0,14,14">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="96"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <TextBlock Text="{Binding When}" Foreground="{StaticResource Dim}"/>
+        <StackPanel Grid.Column="1"><TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/><TextBlock Text="{Binding Detail}" Foreground="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,1,0,0"/></StackPanel>
+      </Grid>
+    </DataTemplate>
+
     <DataTemplate x:Key="LogRow">
       <Grid Margin="0,0,14,14">
         <Grid.ColumnDefinitions><ColumnDefinition Width="46"/><ColumnDefinition Width="24"/><ColumnDefinition/></Grid.ColumnDefinitions>
@@ -308,13 +333,14 @@
             <a:Map x:Name="Map"/>
           </DockPanel>
         </Grid>
-        <StackPanel x:Name="Tabs" Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,14,0,8">
+        <Viewbox Grid.Row="1" StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,14,0,8"><StackPanel x:Name="Tabs" Orientation="Horizontal">
           <RadioButton x:Name="TabApps" Style="{StaticResource Tab}" GroupName="tab" Content="{a:S 'Apps|Εφαρμογές'}" IsChecked="True"/>
           <RadioButton x:Name="TabGone" Style="{StaticResource Tab}" GroupName="tab" Content="{a:S 'Uninstall manager|Διαχείριση απεγκατάστασης εφαρμογών'}"/>
           <RadioButton x:Name="TabEnergy" Style="{StaticResource Tab}" GroupName="tab" Content="{a:S 'Energy|Ενέργεια'}"/>
+          <RadioButton x:Name="TabHeat" Style="{StaticResource Tab}" GroupName="tab" Content="{a:S 'Temperatures|Θερμοκρασίες'}"/>
           <RadioButton x:Name="TabLog" Style="{StaticResource Tab}" GroupName="tab" Content="{a:S 'Activity|Δραστηριότητα'}"/>
           <RadioButton x:Name="TabSet" Style="{StaticResource Tab}" GroupName="tab" Content="{a:S 'Settings|Ρυθμίσεις'}"/>
-        </StackPanel>
+        </StackPanel></Viewbox>
 
         <DockPanel x:Name="PageApps" Grid.Row="2">
           <Grid DockPanel.Dock="Top" Margin="14,0,28,0">
@@ -366,6 +392,31 @@
           </DockPanel>
         </Grid>
 
+        <Grid x:Name="PageHeat" Grid.Row="2" Visibility="Collapsed">
+          <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="24"/><ColumnDefinition Width="240"/></Grid.ColumnDefinitions>
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,2,0,10">
+              <RadioButton x:Name="Heat24" Style="{StaticResource Seg}" GroupName="heat" Content="{a:S '24 hours|24 ώρες'}" IsChecked="True"/>
+              <RadioButton x:Name="Heat30" Style="{StaticResource Seg}" GroupName="heat" Content="{a:S '30 days|30 ημέρες'}"/>
+              <RadioButton x:Name="Heat12" Style="{StaticResource Seg}" GroupName="heat" Content="{a:S '12 months|12 μήνες'}"/>
+              <RadioButton x:Name="HeatRuns" Style="{StaticResource Seg}" GroupName="heat" Content="{a:S 'Sessions|Συνεδρίες'}"/>
+            </StackPanel>
+            <TextBlock x:Name="HeatNote" DockPanel.Dock="Bottom" Style="{StaticResource Small}" Margin="0,8,0,0"/>
+            <Grid>
+              <a:Thermo x:Name="Thermo"/>
+              <ScrollViewer x:Name="RunsBox" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Focusable="False"><StackPanel Margin="0,4,0,0"><TextBlock x:Name="NoRuns" Style="{StaticResource Small}" Text="{a:S 'Fills up as the PC runs.|Γεμίζει όσο δουλεύει ο υπολογιστής.'}"/><ItemsControl x:Name="Runs" ItemTemplate="{StaticResource RunRow}" Focusable="False"/></StackPanel></ScrollViewer>
+            </Grid>
+          </DockPanel>
+          <DockPanel Grid.Column="2">
+            <TextBlock x:Name="HeatHead" DockPanel.Dock="Top" Style="{StaticResource Label}" Margin="0,8,0,10"/>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False"><StackPanel>
+              <ListBox x:Name="Sensors" Foreground="{StaticResource Ink}" ItemTemplate="{StaticResource SensorRow}" ItemContainerStyle="{StaticResource AppItem}" AutomationProperties.Name="{a:S 'Temperatures|Θερμοκρασίες'}"><ListBox.Template><ControlTemplate TargetType="ListBox"><ItemsPresenter/></ControlTemplate></ListBox.Template></ListBox>
+              <TextBlock x:Name="NoSensors" Style="{StaticResource Small}" Text="{a:S 'No sensor has answered yet.|Κανένας αισθητήρας δεν έχει απαντήσει ακόμα.'}" Margin="0,0,8,8"/>
+              <TextBlock x:Name="NoCpu" Style="{StaticResource Small}" Text="{a:S 'Processor: Windows does not tell its temperature. While the free app Core Temp runs, it shows up here too.|Επεξεργαστής: τα Windows δεν λένε τη θερμοκρασία του. Όσο τρέχει η δωρεάν εφαρμογή Core Temp, φαίνεται κι αυτή εδώ.'}" Margin="0,6,8,0"/>
+            </StackPanel></ScrollViewer>
+          </DockPanel>
+        </Grid>
+
         <ScrollViewer x:Name="PageLog" Grid.Row="2" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Focusable="False">
           <StackPanel Margin="0,4,0,0"><TextBlock x:Name="NoLog" Style="{StaticResource Small}" Text="{a:S 'Nothing yet. What I do shows up here until you quit.|Τίποτα ακόμη. Ό,τι κάνω φαίνεται εδώ μέχρι να κλείσεις το πρόγραμμα.'}"/><ItemsControl x:Name="Log" ItemTemplate="{StaticResource LogRow}" Focusable="False"/></StackPanel>
         </ScrollViewer>
@@ -395,7 +446,7 @@
             </StackPanel>
             <StackPanel Grid.Column="2">
               <CheckBox x:Name="Boot" AutomationProperties.Name="{a:S 'Start with Windows|Έναρξη με τα Windows'}" Margin="0,2,0,16"><StackPanel><TextBlock Text="{a:S 'Start with Windows|Έναρξη με τα Windows'}" Style="{StaticResource Label}"/><TextBlock Text="{a:S 'Needed for full kWh totals, and for limits that always count|Χρειάζεται για σωστά σύνολα kWh και για όρια που ισχύουν πάντα'}" Style="{StaticResource Small}"/></StackPanel></CheckBox>
-              <CheckBox x:Name="Notify" AutomationProperties.Name="{a:S 'Notifications|Ειδοποιήσεις'}" Margin="0,0,0,16"><StackPanel><TextBlock Text="{a:S 'Notifications|Ειδοποιήσεις'}" Style="{StaticResource Label}"/><TextBlock Text="{a:S 'When a limit does not work|Όταν ένα όριο δεν πιάνει'}" Style="{StaticResource Small}"/></StackPanel></CheckBox>
+              <CheckBox x:Name="Notify" AutomationProperties.Name="{a:S 'Notifications|Ειδοποιήσεις'}" Margin="0,0,0,16"><StackPanel><TextBlock Text="{a:S 'Notifications|Ειδοποιήσεις'}" Style="{StaticResource Label}"/><TextBlock Text="{a:S 'When a limit does not work, and how warm it got when you close a game|Όταν ένα όριο δεν πιάνει, και πόσο ζεστάθηκε όταν κλείνεις ένα παιχνίδι'}" Style="{StaticResource Small}"/></StackPanel></CheckBox>
               <CheckBox x:Name="Guard" AutomationProperties.Name="{a:S 'Crash protection|Προστασία από κρασάρισμα'}" Margin="0,0,0,16"><StackPanel><TextBlock Text="{a:S 'Crash protection|Προστασία από κρασάρισμα'}" Style="{StaticResource Label}"/><TextBlock Text="{a:S 'When an app fills the RAM it is braked. If that is not enough, it is closed before the PC hangs|Όταν μια εφαρμογή γεμίζει τη RAM, τη φρενάρει. Αν δεν φτάνει, την κλείνει πριν κολλήσει ο υπολογιστής'}" Style="{StaticResource Small}"/></StackPanel></CheckBox>
               <CheckBox x:Name="FreeRam" AutomationProperties.Name="{a:S 'Make room in RAM|Ελευθέρωση RAM'}" Margin="0,0,0,16"><StackPanel><TextBlock Text="{a:S 'Make room in RAM|Ελευθέρωση RAM'}" Style="{StaticResource Label}"/><TextBlock x:Name="FreeRamText" Style="{StaticResource Small}"/></StackPanel></CheckBox>
               <CheckBox x:Name="Remember" AutomationProperties.Name="{a:S 'Remember priority|Να θυμάται την προτεραιότητα'}" Margin="0,0,0,16"><StackPanel><TextBlock Text="{a:S 'Remember priority|Να θυμάται την προτεραιότητα'}" Style="{StaticResource Label}"/><TextBlock x:Name="RememberText" Style="{StaticResource Small}"/></StackPanel></CheckBox>

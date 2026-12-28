@@ -413,6 +413,61 @@ namespace SysTorming
         }
     }
 
+    /// <summary>How warm it was in each hour, day or month: a bar from the lowest to the highest, with the average on it.</summary>
+    public sealed class Thermo : FrameworkElement
+    {
+        IList<Slot> data = new Slot[0];
+        string form = "HH:mm";
+        int every = 4;
+        double mouse = -1;
+        const double Left = 48, Bottom = 24, Top = 8;
+
+        public void Show(IList<Slot> slots, string format, int labelEvery)
+        {
+            data = slots; form = format; every = labelEvery;
+            AutomationProperties.SetName(this, string.Join(", ", slots.Where(s => s.Range != null).Select(s => s.At.ToString(form, L.Culture) + " " + Fmt.Degrees(s.Range.Min, s.Range.Max))));
+            InvalidateVisual();
+        }
+        protected override void OnMouseMove(MouseEventArgs e) { mouse = e.GetPosition(this).X; InvalidateVisual(); }
+        protected override void OnMouseLeave(MouseEventArgs e) { mouse = -1; InvalidateVisual(); }
+
+        protected override void OnRender(DrawingContext d)
+        {
+            double w = ActualWidth - Left, h = ActualHeight - Top - Bottom;
+            if (w < 60 || h < 40 || data.Count == 0) return;
+            d.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));
+            List<Range> known = data.Where(s => s.Range != null).Select(s => s.Range).ToList();
+            double low = known.Count == 0 ? 20 : Math.Floor((known.Min(r => r.Min) - 2) / 10) * 10, high = known.Count == 0 ? 80 : Math.Ceiling((known.Max(r => r.Max) + 2) / 10) * 10, step = high - low > 50 ? 20 : high - low > 20 ? 10 : 5, slot = w / data.Count;
+            Func<double, double> Y = c => Top + h * (1 - (c - low) / (high - low));
+            for (double v = low; v <= high + .01; v += step)
+            {
+                double y = Math.Round(Y(v)) + .5;
+                d.DrawLine(new Pen(Paint.Line, 1), new Point(Left, y), new Point(Left + w, y));
+                FormattedText t = Paint.T(this, Fmt.Degrees(v), Paint.Plain, 11, Paint.Dim);
+                d.DrawText(t, new Point(Left - 8 - t.Width, y - t.Height / 2));
+            }
+            int over = mouse < Left ? -1 : Math.Min(data.Count - 1, (int)((mouse - Left) / slot));
+            for (int i = 0; i < data.Count; i++)
+            {
+                double x = Left + i * slot, b = Math.Min(20, slot - 3), left = x + (slot - b) / 2;
+                Range r = data[i].Range;
+                if (i == over) d.DrawRectangle(Paint.B(Color.FromArgb(18, 255, 255, 255)), null, new Rect(x, Top, slot, h));
+                if (r != null)
+                {
+                    double top = Y(r.Max), tall = Math.Max(3, Y(r.Min) - top), mid = Math.Max(top + 1, Math.Min(top + tall - 1, Y(r.Average)));
+                    d.DrawRectangle(Paint.B(Color.FromArgb((byte)(i == over ? 150 : 110), 255, 196, 0)), null, new Rect(left, top, b, tall));
+                    d.DrawRectangle(Paint.Volt, null, new Rect(left, mid - 1, b, 2));
+                }
+                if ((data.Count - 1 - i) % every != 0) continue;
+                FormattedText t = Paint.T(this, data[i].At.ToString(form, L.Culture), Paint.Plain, 11, Paint.Dim);
+                d.DrawText(t, new Point(Math.Max(Left, Math.Min(ActualWidth - t.Width, x + (slot - t.Width) / 2)), Top + h + 7));
+            }
+            if (over < 0) return;
+            Slot hit = data[over];
+            Paint.Tip(d, this, hit.At.ToString(form, L.Culture) + "   " + (hit.Range == null ? L.T("nothing known|τίποτα γνωστό") : Fmt.Degrees(hit.Range.Min, hit.Range.Max) + L.F(", average {0}|, μέσος όρος {0}", Fmt.Degrees(hit.Range.Average))), Left + (over + .5) * slot, Top + 4);
+        }
+    }
+
     /// <summary>Energy per hour, day or month.</summary>
     public sealed class Bars : FrameworkElement
     {
