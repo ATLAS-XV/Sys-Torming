@@ -4,7 +4,7 @@
 
 Δες πόσο ρεύμα καίει ο υπολογιστής σου τώρα, όρισε πόσο θα παίρνει κάθε εφαρμογή, βάλε το παιχνίδι σου πρώτο, και διάγραψε εφαρμογές μαζί με ό,τι αφήνουν πίσω τους. Δωρεάν και ανοιχτού κώδικα, για Windows 10 και 11, από τον ATLAS-XV. **Είναι δοκιμαστική έκδοση (beta).**
 
-[English](README.md) · **[Κατέβασε το Sys-Torming-Setup.exe](https://github.com/ATLAS-XV/Sys-Torming/releases/download/v1.5.1/Sys-Torming-Setup.exe)** · [Όλες οι εκδόσεις](https://github.com/ATLAS-XV/Sys-Torming/releases)
+[English](README.md) · **[Πάρε το με το Com-Manding](https://github.com/ATLAS-XV/Com-Manding/releases/latest/download/Com-Manding-Setup.exe)** · [Όλες οι εκδόσεις](https://github.com/ATLAS-XV/Sys-Torming/releases)
 
 > [!WARNING]
 > **Διάβασέ το πριν το χρησιμοποιήσεις.**
@@ -77,12 +77,20 @@
 
 ## Εγκατάσταση
 
-Κατέβασε το [Sys-Torming-Setup.exe](https://github.com/ATLAS-XV/Sys-Torming/releases/download/v1.5.1/Sys-Torming-Setup.exe), διπλό κλικ, Εγκατάσταση. Θέλει Windows 11, ή Windows 10 από την έκδοση 1903, 64-bit. Δεν χρειάζεται διαχειριστή· τον ζητάνε τα Windows μόνο όταν διαγράφεις εφαρμογή που είναι εγκατεστημένη για όλους, και για τη θερμοκρασία του επεξεργαστή αν την ανοίξεις. Για νέα έκδοση κάνε το ίδιο: οι ρυθμίσεις μένουν.
+1. Κατέβασε το [Com-Manding-Setup.exe](https://github.com/ATLAS-XV/Com-Manding/releases/latest/download/Com-Manding-Setup.exe) και εγκατάστησέ το. Το [Com-Manding](https://github.com/ATLAS-XV/Com-Manding) είναι ο launcher για όλες τις εφαρμογές του ATLAS-XV.
+2. Στο παράθυρό του, πάτα Εγκατάσταση δίπλα στο Sys-Torming. Μετά τη λήψη ανοίγει ο δικός του installer: διάλεξε Εγκατάσταση κι εκεί.
+3. Πάτα Άνοιγμα. Από εκεί και πέρα το Sys-Torming υπάρχει και στο μενού Έναρξης.
 
-Τα Windows μπορεί να προειδοποιήσουν ότι δεν το γνωρίζουν, γιατί δεν έχει πληρωμένη υπογραφή. Μην προσπεράσεις απλώς την προειδοποίηση: έλεγξε πρώτα ότι το SHA-256 του αρχείου σου είναι ίδιο με αυτό που γράφει η [σελίδα της έκδοσης](https://github.com/ATLAS-XV/Sys-Torming/releases).
+Όταν βγαίνει νέα έκδοση, το Com-Manding δείχνει κουμπί Ενημέρωση.
+
+**Μόνο το Sys-Torming, χωρίς το Com-Manding:** πάρε το `Sys-Torming-Setup.exe` από [την πιο νέα έκδοση](https://github.com/ATLAS-XV/Sys-Torming/releases), διπλό κλικ, Εγκατάσταση.
+
+Θέλει Windows 11, ή Windows 10 από την έκδοση 1903, 64-bit. Δεν χρειάζεται διαχειριστή· τον ζητάνε τα Windows μόνο όταν διαγράφεις εφαρμογή που είναι εγκατεστημένη για όλους, και για τη θερμοκρασία του επεξεργαστή αν την ανοίξεις. Οι ρυθμίσεις μένουν όταν ενημερώνεις.
+
+Τα Windows μπορεί να προειδοποιήσουν ότι δεν το γνωρίζουν, γιατί δεν έχει πληρωμένη υπογραφή. Μην προσπεράσεις απλώς την προειδοποίηση: έλεγξε πρώτα ότι το SHA-256 του αρχείου σου είναι ίδιο με αυτό που γράφει η [έκδοση του Com-Manding](https://github.com/ATLAS-XV/Com-Manding/releases/latest). Για τα αρχεία του Sys-Torming, δες [τη δική του σελίδα](https://github.com/ATLAS-XV/Sys-Torming/releases).
 
 ```powershell
-Get-FileHash "$HOME\Downloads\Sys-Torming-Setup.exe"
+Get-FileHash "$HOME\Downloads\Com-Manding-Setup.exe"
 ```
 
 Έχει δοκιμαστεί σε δύο υπολογιστές: ένα laptop με Windows 11, επεξεργαστή Intel και κάρτα NVIDIA, και ένα σταθερό με Windows 10, επεξεργαστή AMD Ryzen και κάρτα Radeon RX 470. Σε άλλο υλικό περισσότερα watt μπορεί να είναι εκτίμηση. Αν έχεις νεότερη Radeon, πες μας τι βλέπεις.
