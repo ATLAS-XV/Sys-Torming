@@ -371,6 +371,25 @@ static partial class Tests
         Ok(z.Cpu == 60 && z.Dram == 1.5 && z.Graphics == 2, "two processors add up");
         Sensors.Graphics(z, new Dictionary<string, double> { { "pid_7_luid_0x00000000_0x0000E487_phys_0_eng_0_engtype_3D", 60 }, { "pid_7_luid_0x00000000_0x0000E174_phys_0_eng_0_engtype_3D", 5 }, { "pid_8_luid_0x00000000_0x0000E487_phys_0_eng_0_engtype_3D", 30 }, { "strange", 4 } }.ToList(), new[] { "0x00000000_0x0000E487" });
         Ok(Math.Abs(z.CardUse - .9) < .001 && z.Gpu[7][1] == .6 && z.Gpu[7][0] == .05, "the two graphics cards are told apart");
+
+        p = new Meter().Step(new Reading { Card = 40, HasCard = true, CardChip = true }, new[] { a }, .5, new Settings(), 1);
+        Ok(!p.CpuMeasured && p.CardMeasured && p.CardChip && p.Card == 40, "a card with a meter counts, also when the processor has none");
+        Ok(!new Meter().Step(new Reading { HasCard = true, CardChip = true }, new[] { a }, .5, new Settings(), 1).CardChip, "and an estimate is never called a chip");
+        byte[] list = new byte[4 * Amd.Entry]; // two outputs of one card, a second card, and one inside the processor
+        string[] ids = { "PCI_VEN_1002&DEV_67DF&SUBSYS_1", "PCI_VEN_1002&DEV_67DF&SUBSYS_1", "pci_ven_1002&dev_67df&subsys_1", "PCI_VEN_1002&DEV_1638&SUBSYS_2" };
+        int[] bus = { 6, 6, 9, 12 };
+        for (int i = 0; i < 4; i++) { BitConverter.GetBytes(i + 3).CopyTo(list, i * Amd.Entry + 4); BitConverter.GetBytes(bus[i]).CopyTo(list, i * Amd.Entry + Amd.AtBus); System.Text.Encoding.ASCII.GetBytes(ids[i]).CopyTo(list, i * Amd.Entry + Amd.AtId); }
+        Ok(string.Join(" ", Amd.Mine(list, new[] { "VEN_1002&DEV_67DF" })) == "3 5", "AMD: each card once, and only the separate ones");
+        int[] log = new int[1024];
+        bool chip;
+        Ok(Amd.FromLog(log, out chip) == -1, "AMD: a log that says nothing is no zero");
+        log[1 + 2 * 23] = 1; log[2 + 2 * 23] = 120;
+        Ok(Amd.FromLog(log, out chip) == 120 && chip, "AMD: the chip");
+        log[1 + 2 * 73] = 1; log[2 + 2 * 73] = 160;
+        Ok(Amd.FromLog(log, out chip) == 160 && !chip, "AMD: the whole card, when it knows that");
+        Amd none = new Amd(new[] { @"C:\no such folder\atiadlxx.dll" }, new[] { "VEN_1002&DEV_67DF" });
+        Ok(none.Read() == -1 && none.Never && none.Read() == -1, "AMD: without its library it stays an estimate");
+        none.Close();
     }
 
     static void Adding()
@@ -715,7 +734,7 @@ static partial class Tests
             sc.Scan(DateTime.UtcNow);
             for (int i = 0; i < 6; i++) { Thread.Sleep(1000); w.Start(); g = sc.Scan(DateTime.UtcNow); r = s.Read(); p = m.Step(r, g, sc.Busy, set, 1); w.Stop(); }
             Console.WriteLine("  total {0:0.0} W = cpu {1:0.0} + ram {2:0.0} + card {3:0.0} + rest {4:0.0} + losses {5:0.0}", p.Total, p.Cpu, p.Ram, p.Card, p.Rest, p.Loss);
-            Console.WriteLine("  measured: cpu {0}, card {1} ({2}); laptop {3}, on battery {4}; one look takes {5} ms", p.CpuMeasured, p.CardMeasured, s.CardName, r.Laptop, r.OnBattery, w.ElapsedMilliseconds / 6);
+            Console.WriteLine("  measured: cpu {0}, card {1} ({2}); laptop {3}, on battery {4}; one look takes {5} ms", p.CpuMeasured, p.CardChip ? "chip only" : p.CardMeasured.ToString(), s.CardName, r.Laptop, r.OnBattery, w.ElapsedMilliseconds / 6);
             foreach (AppGroup x in g.OrderByDescending(x => x.Watts).Take(6)) Console.WriteLine("    {0,-26} {1,6:0.00} W  cpu {2,5:0.0}%  ram {3,5} MB  net {4,6:0} KB/s  gpu {5,4:0}%  {6}", x.Name, x.Watts, x.CpuShare * 100, x.Ram >> 20, x.NetPerSec / 1024, x.GpuShare * 100, x.Id.Lock == null ? "" : "locked");
             Ok(p.Total > 5 && p.Total < 1500, "a believable total");
             Near(g.Sum(x => x.Watts) + p.Base, p.Total - .01, p.Total + .01, "programs and the rest add up");

@@ -26,6 +26,7 @@ namespace SysTorming
         [DllImport("kernel32.dll")] static extern bool GetProcessInformation(IntPtr h, int cls, [Out] uint[] info, int len);
         [DllImport("ntdll.dll")] static extern int NtSetInformationProcess(IntPtr h, int cls, ref int v, int len);
         [DllImport("ntdll.dll")] static extern int NtQueryInformationProcess(IntPtr h, int cls, ref int v, int len, IntPtr need);
+        [DllImport("ntdll.dll")] static extern int NtQueryInformationProcess(IntPtr h, int cls, [In, Out] uint[] v, int len, IntPtr need);
         [DllImport("gdi32.dll")] static extern int D3DKMTSetProcessSchedulingPriorityClass(IntPtr h, int cls);
         [DllImport("gdi32.dll")] static extern int D3DKMTGetProcessSchedulingPriorityClass(IntPtr h, out int cls);
 
@@ -106,7 +107,8 @@ namespace SysTorming
                 case KnobGraphics: return D3DKMTGetProcessSchedulingPriorityClass(h, out v) == 0 ? v : -1;
                 default:
                     uint[] e = { 1, 0, 0 };
-                    return !GetProcessInformation(h, 4, e, 12) ? -1 : (e[1] & 1) == 0 ? 1 : (e[2] & 1) != 0 ? 0 : 2; // economical, Windows decides, full speed
+                    bool said = GetProcessInformation(h, 4, e, 12) || NtQueryInformationProcess(h, 77, e, 12, IntPtr.Zero) == 0; // Windows 10 answers only the second
+                    return !said ? -1 : (e[1] & 1) == 0 ? 1 : (e[2] & 1) != 0 ? 0 : 2; // economical, Windows decides, full speed
             }
         }
 

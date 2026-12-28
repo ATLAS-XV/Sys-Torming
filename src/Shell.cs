@@ -552,7 +552,8 @@ namespace SysTorming
             Text("Watts", Math.Round(p.Total).ToString("0", L.Culture));
             Text("From", p.OnBattery ? L.T("from the battery|από την μπαταρία") : p.Charging > .5 ? L.F("and {0} into the battery|και {0} στην μπαταρία", Fmt.Watts(p.Charging)) : L.T("from the wall|από την πρίζα"));
             Text("Trust", p.FromBattery ? L.T("Measured by the battery.|Μετρημένο από την μπαταρία.")
-                : p.CpuMeasured ? L.F("Measured: {0}. {1}|Μετρημένα: {0}. {1}", p.HasCard && p.CardMeasured ? L.T("processor, RAM and graphics card|επεξεργαστής, RAM και κάρτα γραφικών") : L.T("processor and RAM|επεξεργαστής και RAM"), p.RestKnown ? L.T("The rest is known from this PC.|Τα υπόλοιπα είναι γνωστά από αυτόν τον υπολογιστή.") : L.T("The rest (≈) is estimated.|Τα υπόλοιπα (≈) είναι εκτίμηση."))
+                : p.CpuMeasured ? L.F("Measured: {0}. {1}|Μετρημένα: {0}. {1}", p.HasCard && p.CardMeasured ? p.CardChip ? L.T("processor, RAM and graphics chip|επεξεργαστής, RAM και τσιπ γραφικών") : L.T("processor, RAM and graphics card|επεξεργαστής, RAM και κάρτα γραφικών") : L.T("processor and RAM|επεξεργαστής και RAM"), p.RestKnown ? L.T("The rest is known from this PC.|Τα υπόλοιπα είναι γνωστά από αυτόν τον υπολογιστή.") : L.T("The rest (≈) is estimated.|Τα υπόλοιπα (≈) είναι εκτίμηση."))
+                : p.HasCard && p.CardMeasured ? L.F("Measured: {0}. The rest (≈) is estimated.|Μετρημένα: {0}. Τα υπόλοιπα (≈) είναι εκτίμηση.", p.CardChip ? L.T("graphics chip, without the memory on its card|τσιπ γραφικών, χωρίς τη μνήμη της κάρτας") : L.T("graphics card|κάρτα γραφικών"))
                 : L.T("This PC has no power meter that Windows can read, so this is an estimate.|Αυτός ο υπολογιστής δεν έχει αισθητήρα που να διαβάζουν τα Windows, άρα αυτό είναι εκτίμηση."));
             Text("Today", Fmt.Kwh(s.Today)); Text("TodayCost", Fmt.Cost(s.Today, set));
             Text("Month", Fmt.Kwh(s.Month)); Text("MonthCost", Fmt.Cost(s.Month, set));
@@ -596,7 +597,7 @@ namespace SysTorming
                 month = host.Book.PerMonth(now);
             }
             Get<Bars>("Bars").Show(bars, day ? "HH:mm" : days ? "d MMM" : "MMM yy", day ? 4 : days ? 5 : 1, s);
-            Text("TopHead", day ? L.T("Apps that used most since yesterday|Οι πιο ενεργοβόρες από χθες") : L.T("Apps that used most in 30 days|Οι πιο ενεργοβόρες σε 30 ημέρες"));
+            Text("TopHead", day ? L.T("Top apps since yesterday|Οι πιο ενεργοβόρες από χθες") : L.T("Top apps in 30 days|Οι πιο ενεργοβόρες σε 30 ημέρες"));
             double max = top.Count == 0 ? 1 : Math.Max(1e-9, top[0].Value);
             Get<ItemsControl>("Top").ItemsSource = top.Where(t => t.Value >= .5).Select(t => new TopLine { Name = t.Key, Value = Fmt.Kwh(t.Value), Part = t.Value / max }).ToList();
             Show("NoTop", top.All(t => t.Value < .5));

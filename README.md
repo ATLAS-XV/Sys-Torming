@@ -4,7 +4,7 @@
 
 See how much electricity your PC uses right now, decide how much each app may take, put your game first, and delete apps with everything they leave behind. Free and open source, for Windows 10 and 11, by ATLAS-XV. **This is a beta.**
 
-[Ελληνικά](README.el.md) · **[Download Sys-Torming-Setup.exe](https://github.com/ATLAS-XV/Sys-Torming/releases/download/v1.2.0/Sys-Torming-Setup.exe)** · [All releases](https://github.com/ATLAS-XV/Sys-Torming/releases)
+[Ελληνικά](README.el.md) · **[Download Sys-Torming-Setup.exe](https://github.com/ATLAS-XV/Sys-Torming/releases/download/v1.3.0/Sys-Torming-Setup.exe)** · [All releases](https://github.com/ATLAS-XV/Sys-Torming/releases)
 
 ![The Sys-Torming window: watts now, watts per part and per app, and the list of apps](pictures/main.png)
 
@@ -51,13 +51,14 @@ It works together with [Ram-Ming](https://github.com/ATLAS-XV/Ram-Ming): while t
 ## Good to know
 
 - Watts of the screen, the board, the disks and the power supply are estimates. They get better with a plug meter, or when a laptop runs on battery for a few minutes. They are not fit for billing.
-- So far it has been tried on one PC: a laptop with Windows 11, an Intel processor and an NVIDIA card. On other hardware, above all with AMD, more of the watts can be estimates. Reports are welcome.
+- So far it has been tried on two PCs: a laptop with Windows 11, an Intel processor and an NVIDIA card, and a desktop with Windows 10, an AMD Ryzen processor and a Radeon RX 470. On other hardware more of the watts can be estimates. Reports are welcome, above all about newer Radeon cards.
+- With AMD, the watts of a Radeon card are read from its own driver. Many of these cards, such as the RX 470, tell only what the chip uses, without the memory and the fans on the card. The watts of a processor stay an estimate where Windows gives no reading, as on that desktop.
 - Other apps and games can have their own rules about programs that act on them. Check those rules.
 - It does nothing until you accept [its terms](src/terms.en.txt).
 
 ## Download
 
-1. Download [Sys-Torming-Setup.exe](https://github.com/ATLAS-XV/Sys-Torming/releases/download/v1.2.0/Sys-Torming-Setup.exe).
+1. Download [Sys-Torming-Setup.exe](https://github.com/ATLAS-XV/Sys-Torming/releases/download/v1.3.0/Sys-Torming-Setup.exe).
 2. Double-click it and choose Install.
 3. Choose Open Sys-Torming. From then on you find it in the Start menu.
 

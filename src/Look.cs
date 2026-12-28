@@ -115,7 +115,7 @@ namespace SysTorming
             if (p == null) return r;
             Action<string, double, bool> add = (n, w, known) => r.Add(Tuple.Create(L.T(n), w, (known ? "" : "≈ ") + Fmt.Watts(w)));
             add("Processor|Επεξεργαστής", p.Cpu, p.CpuMeasured);
-            if (p.HasCard) add("Graphics card|Κάρτα γραφικών", p.Card, p.CardMeasured);
+            if (p.HasCard) add(p.CardChip ? "Graphics chip|Τσιπ γραφικών" : "Graphics card|Κάρτα γραφικών", p.Card, p.CardMeasured);
             add("RAM|RAM", p.Ram, p.CpuMeasured);
             add("Screen, board, disks|Οθόνη, πλακέτα, δίσκοι", p.Rest, p.FromBattery);
             if (p.Loss > 0) add("Lost in the charger|Απώλειες τροφοδοτικού", p.Loss, false);

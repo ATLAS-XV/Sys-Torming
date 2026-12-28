@@ -17,6 +17,7 @@ namespace SysTorming
     {
         public double Cpu = -1, Graphics = -1, Dram = -1; // watts. Cpu includes the graphics built into it, which is also given apart
         public double Card = -1; // the separate graphics card
+        public bool CardChip;    // its watts are those of the chip alone, without the memory and the fans on the card
         public double CardUse;   // 0 to 1
         public bool HasCard, HasBattery, OnBattery, Laptop;
         public double Drain = -1, Charge; // watts out of and into the battery
@@ -27,7 +28,7 @@ namespace SysTorming
     {
         public double Total, Cpu, Ram, Card, Rest, Loss, Charging;
         public double Base; // what no program causes: an idle processor, screen, board, losses
-        public bool CpuMeasured, CardMeasured, HasCard, RestKnown, FromBattery, OnBattery;
+        public bool CpuMeasured, CardMeasured, CardChip, HasCard, RestKnown, FromBattery, OnBattery;
     }
 
     /// <summary>From readings to watts for the PC and for each program.</summary>
@@ -46,7 +47,7 @@ namespace SysTorming
 
         public Power Step(Reading r, IList<AppGroup> groups, double busy, Settings s, double dt)
         {
-            Power p = new Power { HasCard = r.HasCard, OnBattery = r.OnBattery, Charging = r.Charge, CpuMeasured = r.Cpu >= 0, CardMeasured = r.Card >= 0 };
+            Power p = new Power { HasCard = r.HasCard, OnBattery = r.OnBattery, Charging = r.Charge, CpuMeasured = r.Cpu >= 0, CardMeasured = r.Card >= 0, CardChip = r.Card >= 0 && r.CardChip };
             // without a meter in the processor: from how busy it is. A guess, and shown as one
             p.Cpu = r.Cpu >= 0 ? r.Cpu : r.Laptop ? 3 + 30 * Math.Pow(busy, .8) : 12 + 70 * Math.Pow(busy, .8);
             p.Ram = r.Dram >= 0 ? r.Dram : 2;
@@ -222,6 +223,129 @@ namespace SysTorming
         }
     }
 
+    /// <summary>
+    /// The watts of separate AMD cards, from the library that comes with AMD's driver. It only reads, and needs no administrator.
+    /// The copy in System32 can be left over from another version of the driver. Then it knows the card but not its watts, so the one next to the driver that runs is asked first.
+    /// </summary>
+    public sealed class Amd
+    {
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern IntPtr LoadLibraryExW(string file, IntPtr none, uint flags);
+        [DllImport("kernel32.dll", CharSet = CharSet.Ansi, BestFitMapping = false)] static extern IntPtr GetProcAddress(IntPtr lib, string name);
+
+        delegate IntPtr RoomCall(int bytes);
+        delegate int OpenCall(RoomCall room, int connected, out IntPtr adl);
+        delegate int CloseCall(IntPtr adl);
+        delegate int CountCall(IntPtr adl, out int n);
+        delegate int ListCall(IntPtr adl, [Out] byte[] list, int size);
+        delegate int KindCall(IntPtr adl, int card, out int kind, out int valid);
+        delegate int LogCall(IntPtr adl, int card, [In, Out] int[] log);
+        delegate int PowerCall(IntPtr adl, int card, int which, out int value);
+
+        static readonly RoomCall Room = delegate(int bytes) { return Marshal.AllocCoTaskMem(bytes); }; // the library keeps it, so it must stay alive
+
+        public const int Entry = 1572, AtBus = 264, AtId = 1312; // one line of its list of cards, and where in it the place of the card and its name in Windows are
+        const int Chip = 23, Board = 73; // sensors in the log
+
+        readonly List<string> files; // the libraries to try
+        readonly ICollection<string> kinds; // "VEN_1002&DEV_67DF" of each separate card
+        int at;
+        bool answered;
+        IntPtr adl;
+        CloseCall close;
+        LogCall log;
+        PowerCall power;
+        List<int> mine;
+
+        /// <summary>No library here says anything about a separate card, and none ever will.</summary>
+        public bool Never { get { return at >= files.Count; } }
+        /// <summary>What it gave last was the chip alone, not the whole card.</summary>
+        public bool ChipOnly { get; private set; }
+
+        public Amd(IEnumerable<string> files, ICollection<string> kinds) { this.files = files.Distinct(StringComparer.OrdinalIgnoreCase).ToList(); this.kinds = kinds; }
+
+        /// <summary>Watts of all of them together, or -1.</summary>
+        public double Read()
+        {
+            for (; at < files.Count; at++)
+            {
+                double w = adl != IntPtr.Zero || Open(files[at]) ? Ask() : -1;
+                if (w > 0) { answered = true; return w; }
+                Close();
+                if (answered) return -1; // it worked before: perhaps the driver starts again, so this one is asked again later
+            }
+            return -1;
+        }
+
+        static T Call<T>(IntPtr lib, string name) where T : class
+        {
+            IntPtr p = GetProcAddress(lib, name);
+            return p == IntPtr.Zero ? null : (T)(object)Marshal.GetDelegateForFunctionPointer(p, typeof(T));
+        }
+
+        bool Open(string file)
+        {
+            IntPtr lib = LoadLibraryExW(file, IntPtr.Zero, 0x900); // what it needs itself comes only from its own folder and from System32
+            if (lib == IntPtr.Zero) return false;
+            OpenCall open = Call<OpenCall>(lib, "ADL2_Main_Control_Create");
+            CountCall count = Call<CountCall>(lib, "ADL2_Adapter_NumberOfAdapters_Get");
+            ListCall list = Call<ListCall>(lib, "ADL2_Adapter_AdapterInfo_Get");
+            KindCall kind = Call<KindCall>(lib, "ADL2_Adapter_ASICFamilyType_Get");
+            close = Call<CloseCall>(lib, "ADL2_Main_Control_Destroy");
+            log = Call<LogCall>(lib, "ADL2_New_QueryPMLogData_Get"); // newer cards
+            power = Call<PowerCall>(lib, "ADL2_Overdrive6_CurrentPower_Get"); // older ones
+            if (open == null || close == null || count == null || list == null || log == null && power == null) return false;
+            if (open(Room, 1, out adl) != 0) { adl = IntPtr.Zero; return false; }
+            int n;
+            if (count(adl, out n) != 0 || n <= 0 || n > 1000) return false;
+            byte[] all = new byte[n * Entry];
+            if (list(adl, all, all.Length) != 0) return false;
+            mine = Mine(all, kinds).Where(c => { int k, valid; return kind == null || kind(adl, c, out k, out valid) != 0 || (k & valid & 1) != 0; }).ToList(); // 1: a card of its own, not a part of the processor
+            return mine.Count > 0;
+        }
+
+        /// <summary>The list has a line for each output of a card. This takes one for each card.</summary>
+        public static List<int> Mine(byte[] all, ICollection<string> kinds)
+        {
+            Dictionary<string, int> r = new Dictionary<string, int>();
+            for (int i = 0; i + Entry <= all.Length; i += Entry)
+            {
+                string id = Encoding.ASCII.GetString(all, i + AtId, 256).Split('\0')[0], place = BitConverter.ToString(all, i + AtBus, 12); // bus, device, function
+                if (!r.ContainsKey(place) && kinds.Any(k => id.IndexOf(k, StringComparison.OrdinalIgnoreCase) >= 0)) r[place] = BitConverter.ToInt32(all, i + 4);
+            }
+            return r.Values.ToList();
+        }
+
+        /// <summary>Watts in a log of sensors: its length, and then for each sensor whether it is there and what it says. The whole card if it knows that, or else the chip.</summary>
+        public static double FromLog(int[] log, out bool chip)
+        {
+            chip = false;
+            if (log[1 + 2 * Board] != 0 && log[2 + 2 * Board] > 0) return log[2 + 2 * Board];
+            chip = true;
+            return log[1 + 2 * Chip] != 0 && log[2 + 2 * Chip] > 0 ? log[2 + 2 * Chip] : -1;
+        }
+
+        double Ask()
+        {
+            double sum = 0;
+            ChipOnly = false;
+            foreach (int c in mine)
+            {
+                int[] all = new int[1024]; // twice what it fills today
+                bool chip = true;
+                double w = log != null && log(adl, c, all) == 0 ? FromLog(all, out chip) : -1;
+                int v;
+                if (w < 0 && power != null && power(adl, c, 0, out v) == 0) { chip = true; w = v / 256.0; }
+                if (w < 0 || w > 2000) return -1;
+                sum += w;
+                ChipOnly |= chip;
+            }
+            return sum;
+        }
+
+        /// <summary>Lets go of the card, so that it may sleep. The next question opens it again.</summary>
+        public void Close() { if (adl != IntPtr.Zero) { close(adl); adl = IntPtr.Zero; } }
+    }
+
     /// <summary>Asks Windows and the graphics driver. Everything here may be missing on another PC, and then it says -1.</summary>
     public sealed class Sensors : IDisposable
     {
@@ -249,8 +373,10 @@ namespace SysTorming
         const long Big = 1L << 30;
         IntPtr query, power, engines;
         readonly HashSet<string> cards = new HashSet<string>(StringComparer.OrdinalIgnoreCase); // "0x00000000_0x0000E487" of each separate card
-        readonly List<uint> nvidia = new List<uint>(); // where Windows says whether the card sleeps
-        bool nvml = true, nvmlOpen;
+        readonly List<uint> nvidiaAt = new List<uint>(), radeonAt = new List<uint>(); // where Windows says whether the card sleeps
+        readonly HashSet<string> radeons = new HashSet<string>(); // "VEN_1002&DEV_67DF" of each separate card from AMD
+        bool nvml, nvmlOpen; // there is a card from NVIDIA, and its library answers
+        Amd amd; // the same for AMD, or null
         readonly bool laptop;
         double cardWatts = -1;
         readonly Stopwatch clock = Stopwatch.StartNew();
@@ -269,7 +395,7 @@ namespace SysTorming
             BatteryState b;
             laptop = CallNtPowerInformation(5, IntPtr.Zero, 0, out b, Marshal.SizeOf(typeof(BatteryState))) == 0 && b.Present != 0;
             try { FindCards(); } catch (Exception ex) { if (!(ex is System.Security.SecurityException || ex is UnauthorizedAccessException || ex is IOException || ex is InvalidCastException)) throw; }
-            FindNvidia();
+            try { FindPlaces(); } catch (Exception ex) { if (!(ex is System.Security.SecurityException || ex is UnauthorizedAccessException || ex is IOException || ex is ArgumentException)) throw; }
         }
 
         /// <summary>The list that DirectX keeps. Reading it does not wake a sleeping card.</summary>
@@ -279,17 +405,20 @@ namespace SysTorming
                 foreach (string n in k == null ? new string[0] : k.GetSubKeyNames())
                     using (RegistryKey a = k.OpenSubKey(n))
                     {
-                        object luid = a.GetValue("AdapterLuid"), vendor = a.GetValue("VendorId"), ram = a.GetValue("DedicatedVideoMemory");
+                        object luid = a.GetValue("AdapterLuid"), vendor = a.GetValue("VendorId"), device = a.GetValue("DeviceId"), ram = a.GetValue("DedicatedVideoMemory");
                         if (luid == null || vendor == null) continue;
                         long l = Convert.ToInt64(luid, CultureInfo.InvariantCulture), v = Convert.ToInt64(vendor, CultureInfo.InvariantCulture), m = ram == null ? 0 : Convert.ToInt64(ram, CultureInfo.InvariantCulture);
                         if (v != 0x10DE && !(v == 0x1002 && m > 3 * Big) && !(v == 0x8086 && m > 3 * Big)) continue; // the others are part of the processor
                         cards.Add(string.Format(CultureInfo.InvariantCulture, "0x{0:X8}_0x{1:X8}", (l >> 32) & 0xFFFFFFFF, l & 0xFFFFFFFF));
                         CardName = a.GetValue("Description") as string ?? CardName;
+                        if (v == 0x10DE) nvml = true;
+                        if (v == 0x1002 && device != null) radeons.Add(string.Format(CultureInfo.InvariantCulture, "VEN_1002&DEV_{0:X4}", Convert.ToInt64(device, CultureInfo.InvariantCulture)));
                     }
         }
 
-        void FindNvidia()
+        void FindPlaces()
         {
+            List<string> libraries = new List<string>();
             const string display = "{4d36e968-e325-11ce-bfc1-08002be10318}";
             uint len;
             if (CM_Get_Device_ID_List_SizeW(out len, display, 0x300) != 0 || len == 0) return;
@@ -298,16 +427,34 @@ namespace SysTorming
             foreach (string id in new string(buf).Split(new[] { '\0' }, StringSplitOptions.RemoveEmptyEntries))
             {
                 uint inst;
-                if (id.IndexOf("VEN_10DE", StringComparison.OrdinalIgnoreCase) >= 0 && CM_Locate_DevNodeW(out inst, id, 0) == 0) nvidia.Add(inst);
+                bool radeon = radeons.Any(r => id.IndexOf(r, StringComparison.OrdinalIgnoreCase) >= 0);
+                if ((radeon || id.IndexOf("VEN_10DE", StringComparison.OrdinalIgnoreCase) >= 0) && CM_Locate_DevNodeW(out inst, id, 0) == 0) (radeon ? radeonAt : nvidiaAt).Add(inst);
+                if (radeon) libraries.AddRange(NextToDriver(id));
             }
+            if (radeons.Count > 0) amd = new Amd(libraries.Concat(new[] { Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), Library) }), radeons);
         }
 
-        /// <summary>True when Windows says that every NVIDIA card is switched off. Asking this does not wake it.</summary>
+        const string Library = "atiadlxx.dll";
+
+        /// <summary>AMD's library in the folder of the driver that runs this card.</summary>
+        static IEnumerable<string> NextToDriver(string id)
+        {
+            string driver;
+            object files;
+            using (RegistryKey k = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Enum\" + id)) driver = k == null ? null : k.GetValue("Driver") as string;
+            if (string.IsNullOrEmpty(driver)) return new string[0];
+            using (RegistryKey k = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Class\" + driver)) files = k == null ? null : k.GetValue("UserModeDriverName");
+            string win = Environment.GetFolderPath(Environment.SpecialFolder.Windows) + "\\";
+            return (files as string[] ?? (files as string ?? "").Split(',')).Select(f => f.Trim()).Where(f => f.StartsWith(win, StringComparison.OrdinalIgnoreCase)).Select(f => Path.Combine(Path.GetDirectoryName(f), Library)).Where(File.Exists).ToList();
+        }
+
+        /// <summary>True when Windows says that every separate card is switched off. Asking this does not wake it.</summary>
         bool Asleep()
         {
-            if (nvidia.Count == 0) return false;
+            List<uint> places = (nvml ? nvidiaAt : new List<uint>()).Concat(amd != null ? radeonAt : new List<uint>()).ToList();
+            if (places.Count == 0) return false;
             PropKey k = new PropKey { Fmt = new Guid("a45c254e-df1c-4efd-8020-67d146a850e0"), Pid = 32 }; // Device_PowerData
-            foreach (uint n in nvidia)
+            foreach (uint n in places)
             {
                 byte[] b = new byte[256];
                 uint size = (uint)b.Length, type;
@@ -316,11 +463,12 @@ namespace SysTorming
             return true;
         }
 
-        static double Nvidia()
+        double Nvidia()
         {
             uint n;
             double sum = 0;
             bool any = false;
+            if (!nvmlOpen) { if (nvmlInit_v2() != 0) { nvml = false; return -1; } nvmlOpen = true; }
             if (nvmlDeviceGetCount_v2(out n) != 0) return -1;
             for (uint i = 0; i < n; i++)
             {
@@ -331,7 +479,11 @@ namespace SysTorming
             return any ? sum : -1;
         }
 
-        void CloseNvml() { if (nvmlOpen) { nvmlOpen = false; nvmlShutdown(); } }
+        void LetGo()
+        {
+            if (nvmlOpen) { nvmlOpen = false; nvmlShutdown(); }
+            if (amd != null) amd.Close();
+        }
 
         /// <summary>
         /// Asking a graphics card for its watts keeps it awake, which alone costs a laptop several watts.
@@ -339,22 +491,25 @@ namespace SysTorming
         /// </summary>
         double CardPower(double use)
         {
-            if (!nvml || cards.Count == 0) return -1;
+            if (!nvml && amd == null || cards.Count == 0) return -1;
             double now = clock.Elapsed.TotalSeconds;
             if (use > .01) cardBusy = now;
             bool busy = now - cardBusy < 10;
             try
             {
-                if (!busy && Asleep()) { CloseNvml(); return cardWatts = 0; }
-                if (!busy && cardWatts >= 0 && now - cardRead < 45) { CloseNvml(); return cardWatts; }
-                if (!nvmlOpen) { if (nvmlInit_v2() != 0) { nvml = false; return cardWatts = -1; } nvmlOpen = true; }
+                if (!busy && Asleep()) { LetGo(); return cardWatts = 0; }
+                if (!busy && cardWatts >= 0 && now - cardRead < 45) { LetGo(); return cardWatts; }
                 cardRead = now;
-                return cardWatts = Nvidia();
+                double a = nvml ? Nvidia() : 0, b = amd != null ? amd.Read() : 0;
+                if (b < 0 && amd.Never) { amd = null; if (nvml) b = 0; } // graphics inside the processor can look like a card of their own when they were given much memory
+                if (a < 0 && !nvml) amd = null; // without the card from NVIDIA the sum would be too small, so it stays an estimate
+                return cardWatts = a < 0 || b < 0 ? -1 : a + b;
             }
             catch (DllNotFoundException) { }
             catch (EntryPointNotFoundException) { }
             catch (BadImageFormatException) { }
-            nvml = false;
+            LetGo();
+            nvml = false; amd = null;
             return cardWatts = -1;
         }
 
@@ -432,6 +587,7 @@ namespace SysTorming
                 Graphics(r, Values(engines), cards);
             }
             r.Card = CardPower(r.CardUse);
+            r.CardChip = r.Card > 0 && amd != null && amd.ChipOnly;
             BatteryState b;
             if (CallNtPowerInformation(5, IntPtr.Zero, 0, out b, Marshal.SizeOf(typeof(BatteryState))) == 0 && b.Present != 0)
             {
@@ -448,7 +604,7 @@ namespace SysTorming
         public void Dispose()
         {
             if (query != IntPtr.Zero) { PdhCloseQuery(query); query = IntPtr.Zero; }
-            CloseNvml();
+            LetGo();
         }
     }
 }
