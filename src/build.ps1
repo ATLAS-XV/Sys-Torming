@@ -44,7 +44,7 @@ if ($Tests) {
     New-Item -ItemType Directory -Force $Tests | Out-Null
     & $csc $common /target:winexe "/out:$(Join-Path $Tests 'Fake.exe')" (Join-Path $src 'tests\Fake.cs')
     if ($LASTEXITCODE) { throw 'fake build failed' }
-    & $csc $common /target:exe "/out:$(Join-Path $Tests 'Tests.exe')" $lib (Join-Path $src 'Install.cs') (Join-Path $src 'Shortcut.cs') (Join-Path $src 'Remove.cs') (Join-Path $src 'Engine.cs') (Join-Path $src 'tests\Tests.cs') (Join-Path $src 'tests\Wiping.cs') (Join-Path $src 'tests\Asking.cs')
+    & $csc $common /target:exe "/out:$(Join-Path $Tests 'Tests.exe')" $lib (Join-Path $src 'Install.cs') (Join-Path $src 'Shortcut.cs') (Join-Path $src 'Remove.cs') (Join-Path $src 'Engine.cs') (Join-Path $src 'tests\Tests.cs') (Join-Path $src 'tests\Wiping.cs') (Join-Path $src 'tests\Asking.cs') (Join-Path $src 'tests\Placing.cs')
     if ($LASTEXITCODE) { throw 'tests build failed' }
     'built tests'
 }

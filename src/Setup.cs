@@ -1,5 +1,6 @@
 // The installer: one window, one button. The same file, copied next to the program as Uninstall.exe, removes it again.
 using System;
+using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -36,13 +37,15 @@ namespace SysTorming
 
         static Stream Part(string name) { return Assembly.GetExecutingAssembly().GetManifestResourceStream(name); }
         static string Text(string name) { using (StreamReader r = new StreamReader(Part(name))) return r.ReadToEnd(); }
+        static string Version { get { return Assembly.GetExecutingAssembly().GetName().Version.ToString(3); } }
+        static string OpenWith(Installer to, string trial) { return trial == null ? "" : "--settings \"" + to.SettingsFolder + "\" "; }
 
         public SetupWindow(Installer to, bool remove, string self, string trial)
         {
             this.to = to; this.remove = remove; this.self = self;
-            openWith = trial == null ? "" : "--settings \"" + to.SettingsFolder + "\"";
-            openHidden = (openWith + " --tray").Trim();
-            version = Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
+            openWith = OpenWith(to, trial);
+            openHidden = openWith + "--tray";
+            version = Version;
             string look = Text("Window.xaml");
             const string from = "<Window.Resources>", until = "</Window.Resources>";
             int a = look.IndexOf(from, StringComparison.Ordinal), b = look.IndexOf(until, StringComparison.Ordinal) + until.Length;
@@ -102,28 +105,47 @@ namespace SysTorming
                 try
                 {
                     ran = to.Running;
-                    stopped = to.Quit(12000);
-                    if (stopped && remove) to.Uninstall(forget);
-                    else if (stopped)
-                    {
-                        using (Stream app = Part("Sys-Torming.exe")) using (MemoryStream licence = new MemoryStream())
-                        {
-                            foreach (string p in new[] { "LICENSE", "MODULES", "COPYING" }) // ours, and that of the modules inside
-                            {
-                                using (Stream one = Part(p)) one.CopyTo(licence);
-                                licence.Write(new byte[] { 13, 10, 13, 10 }, 0, 4);
-                            }
-                            licence.Position = 0;
-                            to.Install(app, licence, self, version, Text("home.txt").Trim(), L.T("Watts, and limits for apps|Watt, και όρια για εφαρμογές"));
-                        }
-                        if (ran) to.Open(openHidden);
-                    }
+                    if (!remove) stopped = Place(to, self, ran, openHidden);
+                    else if (stopped = to.Quit(12000)) to.Uninstall(forget);
                 }
                 catch (Exception ex) { wrong = ex.Message; }
                 TimeSpan rest = TimeSpan.FromSeconds(1) - (DateTime.UtcNow - began); // it is often done at once: then a double click would press the next button too
                 if (rest > TimeSpan.Zero) Thread.Sleep(rest);
                 W.Dispatcher.BeginInvoke((Action)delegate { Done(stopped, wrong, had, ran); });
             }) { IsBackground = true, Name = "setup" }.Start();
+        }
+
+        /// <summary>Stops Sys-Torming if it runs, puts this version in its place, and starts it again if it ran. False: it did not stop.</summary>
+        static bool Place(Installer to, string self, bool ran, string openHidden)
+        {
+            if (!to.Quit(12000)) return false;
+            try
+            {
+                using (Stream app = Part("Sys-Torming.exe")) using (MemoryStream licence = new MemoryStream())
+                {
+                    foreach (string p in new[] { "LICENSE", "MODULES", "COPYING" }) // ours, and that of the modules inside
+                    {
+                        using (Stream one = Part(p)) one.CopyTo(licence);
+                        licence.Write(new byte[] { 13, 10, 13, 10 }, 0, 4);
+                    }
+                    licence.Position = 0;
+                    to.Install(app, licence, self, Version, Text("home.txt").Trim(), L.T("Watts, and limits for apps|Watt, και όρια για εφαρμογές"));
+                }
+            }
+            catch (Exception)
+            {
+                if (ran) try { to.Open(openHidden); } catch (Win32Exception) { } // the old one goes on, with your limits
+                throw;
+            }
+            if (ran) to.Open(openHidden);
+            return true;
+        }
+
+        /// <summary>The same as the button Install, without a window: for whoever pressed Install in Com-Manding. False: it did not work, and the window has to say why.</summary>
+        public static bool Quiet(Installer to, string self, string trial)
+        {
+            try { return Place(to, self, to.Running, OpenWith(to, trial) + "--tray"); }
+            catch (Exception) { return false; }
         }
 
         void Done(bool stopped, string wrong, bool had, bool ran)
@@ -151,7 +173,7 @@ namespace SysTorming
         [DllImport("kernel32.dll")] static extern bool SetDefaultDllDirectories(uint where);
         [DllImport("kernel32.dll")] static extern bool SetProcessMitigationPolicy(int policy, ref uint flags, int size);
 
-        /// <summary>--uninstall: remove it. --test folder: try everything below that folder, away from the real program.</summary>
+        /// <summary>--uninstall: remove it. --quiet: install or update without a window, as Com-Manding does. --en, --el: the language. --test folder: try everything below that folder, away from the real program.</summary>
         [STAThread]
         static void Main(string[] args)
         {
@@ -178,6 +200,7 @@ namespace SysTorming
             {
                 if (!first) return; // its window is already open
                 bool remove = args.Contains("--uninstall") || string.Equals(self, to.Remover, StringComparison.OrdinalIgnoreCase);
+                if (!remove && args.Contains("--quiet") && SetupWindow.Quiet(to, self, trial)) return;
                 new Application().Run(new SetupWindow(to, remove, self, trial).W);
             }
         }

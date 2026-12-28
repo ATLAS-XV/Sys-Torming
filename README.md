@@ -103,7 +103,9 @@ powershell -ExecutionPolicy Bypass -File src\build.ps1 -NoApp -Tests tests-out
 .\tests-out\Tests.exe rules
 ```
 
-The groups are `rules`, `wipe`, `hog`, `room`, `cpu`, `ram`, `net`, `late`, `low`, `first`, `crash`, `clean` and `sensors`. `cpu`, `first` and `crash` must run alone, and `net` and `late` download test data from speed.cloudflare.com, or from thinkbroadband.com when that refuses. `traces [name]` shows what the Uninstall manager would list for the apps on this PC, and deletes nothing.
+The groups are `rules`, `wipe`, `hog`, `room`, `cpu`, `ram`, `net`, `late`, `low`, `first`, `crash`, `clean` and `sensors`. `cpu`, `first` and `crash` must run alone, and `net` and `late` download test data from speed.cloudflare.com, or from thinkbroadband.com when that refuses. `setup <Sys-Torming-Setup.exe>` tries the installer in a folder of its own. `traces [name]` shows what the Uninstall manager would list for the apps on this PC, and deletes nothing.
+
+The installer knows `--quiet`: it installs or updates without a window, and shows one only when that does not work. Com-Manding starts it that way. `--en` and `--el` choose its language.
 
 For trying things out, `--demo` shows made-up apps, `--settings <folder>` keeps the settings apart, `--only <folder>` touches no app outside that folder, and `--pc <folder>` gives the Uninstall manager a made-up PC in a folder.
 

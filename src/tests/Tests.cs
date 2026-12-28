@@ -43,8 +43,9 @@ static partial class Tests
             case "crash": Crash(); break;
             case "clean": Clean(); break;
             case "sensors": Sense(); break;
+            case "setup": Placing(Path.GetFullPath(a.Length > 1 ? a[1] : "Sys-Torming-Setup.exe")); break;
             case "traces": Traced(a.Length > 1 ? a[1] : null); break;
-            default: Console.WriteLine("rules, wipe, hog, room, cpu, ram, net, late, low, first, crash, clean, sensors, traces"); return 2;
+            default: Console.WriteLine("rules, wipe, hog, room, cpu, ram, net, late, low, first, crash, clean, sensors, setup <Sys-Torming-Setup.exe>, traces"); return 2;
         }
         Console.WriteLine("{0}: {1} ok, {2} wrong", a[0], good, bad);
         return bad == 0 ? 0 : 1;
