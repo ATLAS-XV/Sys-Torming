@@ -83,11 +83,9 @@
 
 Όταν βγαίνει νέα έκδοση, το Com-Manding δείχνει κουμπί Ενημέρωση.
 
-**Μόνο το Sys-Torming, χωρίς το Com-Manding:** πάρε το `Sys-Torming-Setup.exe` από [την πιο νέα έκδοση](https://github.com/ATLAS-XV/Sys-Torming/releases), διπλό κλικ, Εγκατάσταση.
-
 Θέλει Windows 11, ή Windows 10 από την έκδοση 1903, 64-bit. Δεν χρειάζεται διαχειριστή· τον ζητάνε τα Windows μόνο όταν διαγράφεις εφαρμογή που είναι εγκατεστημένη για όλους, και για τη θερμοκρασία του επεξεργαστή αν την ανοίξεις. Οι ρυθμίσεις μένουν όταν ενημερώνεις.
 
-Τα Windows μπορεί να προειδοποιήσουν ότι δεν το γνωρίζουν, γιατί δεν έχει πληρωμένη υπογραφή. Μην προσπεράσεις απλώς την προειδοποίηση: έλεγξε πρώτα ότι το SHA-256 του αρχείου σου είναι ίδιο με αυτό που γράφει η [έκδοση του Com-Manding](https://github.com/ATLAS-XV/Com-Manding/releases/latest). Για τα αρχεία του Sys-Torming, δες [τη δική του σελίδα](https://github.com/ATLAS-XV/Sys-Torming/releases).
+Τα Windows μπορεί να προειδοποιήσουν ότι δεν το γνωρίζουν, γιατί δεν έχει πληρωμένη υπογραφή. Μην προσπεράσεις απλώς την προειδοποίηση: έλεγξε πρώτα ότι το SHA-256 του αρχείου σου είναι ίδιο με αυτό που γράφει η [έκδοση του Com-Manding](https://github.com/ATLAS-XV/Com-Manding/releases/latest). Το Com-Manding ελέγχει μόνο του τα αρχεία του Sys-Torming.
 
 ```powershell
 Get-FileHash "$HOME\Downloads\Com-Manding-Setup.exe"

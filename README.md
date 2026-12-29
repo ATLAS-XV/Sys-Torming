@@ -72,21 +72,17 @@ It works together with [Ram-Ming](https://github.com/ATLAS-XV/Ram-Ming): while t
 
 When a new version is out, Com-Manding shows an Update button.
 
-**Only Sys-Torming, without Com-Manding:** take `Sys-Torming-Setup.exe` from [the newest release](https://github.com/ATLAS-XV/Sys-Torming/releases), double-click it and choose Install.
-
 You need Windows 11, or Windows 10 version 1903 or later, on an ordinary 64-bit PC (Intel or AMD). It is installed for you only, in `%LOCALAPPDATA%\Programs\Sys-Torming`, and needs no administrator. Windows asks for one only when you delete an app that is installed for everyone, and for the temperature of the processor if you switch that on. Your settings stay when you update.
 
 **To remove it**, open Windows Settings, Apps, Installed apps (Apps & features in Windows 10), and choose Uninstall next to Sys-Torming.
 
-**Windows may warn you** that it does not know the app, because it has no paid signature. Do not just click the warning away. First check the file: [the release of Com-Manding](https://github.com/ATLAS-XV/Com-Manding/releases/latest) shows its SHA-256, and this PowerShell command shows the one of your file. For the files of Sys-Torming, look at [its own release](https://github.com/ATLAS-XV/Sys-Torming/releases).
+**Windows may warn you** that it does not know the app, because it has no paid signature. Do not just click the warning away. First check the file: [the release of Com-Manding](https://github.com/ATLAS-XV/Com-Manding/releases/latest) shows its SHA-256, and this PowerShell command shows the one of your file. Com-Manding checks the files of Sys-Torming by itself.
 
 ```powershell
 Get-FileHash "$HOME\Downloads\Com-Manding-Setup.exe"
 ```
 
 If the two differ, delete the file. If they match and you trust this page, choose More info and Run anyway. On a PC with Smart App Control switched on, Windows may block it completely. Please leave that protection on.
-
-**Without installing:** the release also has a zip. Extract it to a folder of its own, not in Downloads, and double-click `Sys-Torming.exe`. To remove that copy, switch off Start with Windows in its Settings, right-click its icon next to the clock, choose Quit, and delete its folder and `%LOCALAPPDATA%\Sys-Torming`.
 
 ## Build it yourself
 
