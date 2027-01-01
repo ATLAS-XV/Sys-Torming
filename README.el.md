@@ -4,7 +4,7 @@
 
 Δες πόσο ρεύμα καίει ο υπολογιστής σου τώρα, όρισε πόσο θα παίρνει κάθε εφαρμογή, βάλε το παιχνίδι σου πρώτο, και διάγραψε εφαρμογές μαζί με ό,τι αφήνουν πίσω τους. Δωρεάν και ανοιχτού κώδικα, για Windows 10 και 11, από τον ATLAS-XV. **Είναι δοκιμαστική έκδοση (beta).**
 
-[English](README.md) · **[Πάρε το με το Com-Manding](https://github.com/ATLAS-XV/Com-Manding/releases/latest/download/Com-Manding-Setup.exe)** · [Όλες οι εκδόσεις](https://github.com/ATLAS-XV/Sys-Torming/releases)
+[English](README.md) · **[Πάρε το με το Com-Manding](https://github.com/ATLAS-XV/Com-Manding/releases/latest/download/Com-Manding-Setup.exe)** · [Το site](https://darkhorizonproject.com/sys-torming/) · [Όλες οι εκδόσεις](https://github.com/ATLAS-XV/Sys-Torming/releases)
 
 > [!WARNING]
 > **Διάβασέ το πριν το χρησιμοποιήσεις.**

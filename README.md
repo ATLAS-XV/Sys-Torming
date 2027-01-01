@@ -4,7 +4,7 @@
 
 See how much electricity your PC uses right now, decide how much each app may take, put your game first, and delete apps with everything they leave behind. Free and open source, for Windows 10 and 11, by ATLAS-XV. **This is a beta.**
 
-[Ελληνικά](README.el.md) · **[Get it with Com-Manding](https://github.com/ATLAS-XV/Com-Manding/releases/latest/download/Com-Manding-Setup.exe)** · [All releases](https://github.com/ATLAS-XV/Sys-Torming/releases)
+[Ελληνικά](README.el.md) · **[Get it with Com-Manding](https://github.com/ATLAS-XV/Com-Manding/releases/latest/download/Com-Manding-Setup.exe)** · [Website](https://darkhorizonproject.com/sys-torming/) · [All releases](https://github.com/ATLAS-XV/Sys-Torming/releases)
 
 ![The Sys-Torming window: watts now, watts per part and per app, and the list of apps](pictures/main.png)
 
